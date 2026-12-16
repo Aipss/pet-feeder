@@ -1,0 +1,4 @@
+# Native USB Serial/JTAG text logs for the network-only hardware profile.
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=n
+CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=y
+CONFIG_PETFEEDER_USB_DEBUG=n

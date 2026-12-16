@@ -1,0 +1,2 @@
+# Software integration profile only. Do not deploy to the disconnected board.
+CONFIG_PETFEEDER_ONENET_REMOTE=y
