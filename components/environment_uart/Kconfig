@@ -1,0 +1,14 @@
+menu "PetFeeder UART environment"
+
+config PETFEEDER_UART_ENVIRONMENT
+    bool "Dual RX-only UART environment drivers"
+    depends on PETFEEDER_BOARD_DEPLOY
+    default n
+
+config PETFEEDER_UART_ENV_STALE_MS
+    int "UART environment stale time (ms)"
+    depends on PETFEEDER_UART_ENVIRONMENT
+    range 1000 60000
+    default 3500
+
+endmenu

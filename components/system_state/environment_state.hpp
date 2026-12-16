@@ -6,7 +6,7 @@
 namespace petfeeder::system_state {
 
 enum class EnvironmentError : uint8_t {
-    Disabled, Waiting, None, NoDevice, Timeout, Bus, Crc, Stale, TaskUnavailable
+    Disabled, Waiting, None, NoDevice, Timeout, Bus, Crc, Stale, TaskUnavailable, InvalidFrame, Overflow
 };
 
 struct EnvironmentState {
@@ -18,6 +18,11 @@ struct EnvironmentState {
     int64_t sample_time_ms = -1;
     uint32_t consecutive_errors = 0;
     EnvironmentError error = EnvironmentError::Disabled;
+};
+
+struct EnvironmentPairState {
+    EnvironmentState room;
+    EnvironmentState tank;
 };
 
 inline void expire_environment(EnvironmentState &state, int64_t now_ms, int64_t stale_ms)

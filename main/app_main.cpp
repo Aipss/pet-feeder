@@ -87,6 +87,10 @@ void start_console(bool weight_ready, bool servo_ready)
 #include "uart_probe.hpp"
 #endif
 
+#if CONFIG_PETFEEDER_UART_ENVIRONMENT
+#include "uart_sensor.hpp"
+#endif
+
 extern "C" void app_main()
 {
     ESP_LOGI("petfeeder", "Board profile: %s, actuation and feeding locked",
@@ -100,6 +104,11 @@ extern "C" void app_main()
 #if CONFIG_PETFEEDER_UART_PROBE
     if (const auto error = petfeeder::probe::start(); error != ESP_OK) {
         ESP_LOGW("petfeeder", "UART probe unavailable: %s", esp_err_to_name(error));
+    }
+#endif
+#if CONFIG_PETFEEDER_UART_ENVIRONMENT
+    if (const auto error = petfeeder::environment_uart::start(); error != ESP_OK) {
+        ESP_LOGW("petfeeder", "UART environment unavailable: %s", esp_err_to_name(error));
     }
 #endif
     const auto vision_error = petfeeder::vision::start();

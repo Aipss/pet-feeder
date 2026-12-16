@@ -30,6 +30,8 @@ WeightState read_weight();
 
 void publish_environment(const EnvironmentState &state);
 EnvironmentState read_environment();
+void publish_environment_pair(const EnvironmentPairState &state);
+EnvironmentPairState read_environment_pair();
 
 void publish_servo(const servo::ServoState &state);
 servo::ServoState read_servo();

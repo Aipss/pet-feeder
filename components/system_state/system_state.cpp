@@ -13,6 +13,7 @@ portMUX_TYPE weight_lock = portMUX_INITIALIZER_UNLOCKED;
 WeightState weight_snapshot;
 portMUX_TYPE environment_lock = portMUX_INITIALIZER_UNLOCKED;
 EnvironmentState environment_snapshot;
+EnvironmentPairState environment_pair_snapshot;
 portMUX_TYPE servo_lock = portMUX_INITIALIZER_UNLOCKED;
 servo::ServoState servo_snapshot;
 portMUX_TYPE dispense_lock = portMUX_INITIALIZER_UNLOCKED;
@@ -81,8 +82,31 @@ void publish_environment(const EnvironmentState &state)
     portEXIT_CRITICAL(&environment_lock);
 }
 
+void publish_environment_pair(const EnvironmentPairState &state)
+{
+    portENTER_CRITICAL(&environment_lock);
+    environment_pair_snapshot = state;
+    portEXIT_CRITICAL(&environment_lock);
+}
+
+EnvironmentPairState read_environment_pair()
+{
+    portENTER_CRITICAL(&environment_lock);
+    auto copy = environment_pair_snapshot;
+    portEXIT_CRITICAL(&environment_lock);
+#if CONFIG_PETFEEDER_UART_ENVIRONMENT
+    const auto now_ms = esp_timer_get_time() / 1000;
+    expire_environment(copy.room, now_ms, CONFIG_PETFEEDER_UART_ENV_STALE_MS);
+    expire_environment(copy.tank, now_ms, CONFIG_PETFEEDER_UART_ENV_STALE_MS);
+#endif
+    return copy;
+}
+
 EnvironmentState read_environment()
 {
+#if CONFIG_PETFEEDER_UART_ENVIRONMENT
+    return read_environment_pair().room;
+#else
     portENTER_CRITICAL(&environment_lock);
     auto copy = environment_snapshot;
     portEXIT_CRITICAL(&environment_lock);
@@ -90,6 +114,7 @@ EnvironmentState read_environment()
     expire_environment(copy, esp_timer_get_time() / 1000, CONFIG_PETFEEDER_ENV_STALE_MS);
 #endif
     return copy;
+#endif
 }
 
 void publish_servo(const servo::ServoState &state)

@@ -210,6 +210,12 @@ static_assert(validate_gpio(pins, {true}, true, true) == ResourceError::None);
 static_assert(deploy.servo_en == 1 && deploy.servo_pwm == 2 &&
               !valid_adc(deploy.battery_a) && !valid_adc(deploy.battery_b));
 static_assert(validate_gpio(deploy, {true}, true, true, true) == ResourceError::None);
+#if CONFIG_PETFEEDER_UART_PROBE && CONFIG_PETFEEDER_UART_ENVIRONMENT
+#error "UART_PROBE and UART_ENVIRONMENT cannot both own UART1/UART2"
+#endif
+#if CONFIG_PETFEEDER_UART_ENVIRONMENT && !CONFIG_PETFEEDER_BOARD_DEPLOY
+#error "UART_ENVIRONMENT requires the final Deploy Board"
+#endif
 #if defined(CONFIG_PETFEEDER_UART_PROBE) && !defined(CONFIG_PETFEEDER_BOARD_DEPLOY)
 #error "H03-A UART probe requires the final Deploy Board"
 #endif

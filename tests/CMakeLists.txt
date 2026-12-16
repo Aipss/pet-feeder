@@ -110,3 +110,12 @@ set_tests_properties(board_config_guard PROPERTIES TIMEOUT 15)
 
 add_executable(probe_test probe_test.cpp)
 add_test(NAME deploy_probe COMMAND probe_test)
+
+add_executable(uart_environment_test uart_environment_test.cpp
+    ../components/environment_uart/parser.cpp)
+target_include_directories(uart_environment_test PRIVATE
+    ../components/environment_uart ../components/system_state)
+target_compile_features(uart_environment_test PRIVATE cxx_std_17)
+target_compile_options(uart_environment_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME native_uart_environment COMMAND uart_environment_test)
+set_tests_properties(native_uart_environment PROPERTIES TIMEOUT 15)

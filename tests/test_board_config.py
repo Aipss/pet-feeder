@@ -42,8 +42,21 @@ class BoardConfigTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("H02 SSD1309 requires", result.stderr)
 
+    def test_uart_environment_ownership(self):
+        feature = "PETFEEDER_UART_ENVIRONMENT"
+        deploy = "PETFEEDER_BOARD_DEPLOY"
+        probe = "PETFEEDER_UART_PROBE"
+        result = compile_board(feature, deploy)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result = compile_board(feature)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("UART_ENVIRONMENT requires", result.stderr)
+        result = compile_board(feature, deploy, probe)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("cannot both own UART1/UART2", result.stderr)
+
     def test_h01_forbidden_flags_with_and_without_oled(self):
-        for oled in ((), OLED_CONFIG):
+        for oled in ((), OLED_CONFIG, ("PETFEEDER_BOARD_DEPLOY", "PETFEEDER_UART_ENVIRONMENT"), ("PETFEEDER_BOARD_DEPLOY", "PETFEEDER_UART_PROBE", OLED_CONFIG[0], *OLED_CONFIG[2:])):
             for flag in FORBIDDEN:
                 with self.subTest(oled=bool(oled), flag=flag):
                     result = compile_board(*oled, f"PETFEEDER_{flag}")

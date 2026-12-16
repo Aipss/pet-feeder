@@ -6,6 +6,7 @@ case "$1" in
  A) cfg=$base ;;
  B) cfg=$probe ;;
  C) cfg="$probe;sdkconfig.network;sdkconfig.onenet" ;;
+ D) cfg="$base;sdkconfig.ssd1309;sdkconfig.environment_uart" ;;
  *) exit 2 ;;
 esac
 b=build/deploy-$1
