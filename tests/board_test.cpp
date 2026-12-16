@@ -69,3 +69,11 @@ int main()
         return 1;
     }
 }
+
+static_assert(petfeeder::board::deploy.environment_rx == 38 &&
+              petfeeder::board::deploy.hopper_rx == 39 &&
+              petfeeder::board::deploy.hopper_dt == 40 &&
+              petfeeder::board::deploy.hopper_sck == 21 &&
+              petfeeder::board::deploy.bowl_dt == 47 &&
+              petfeeder::board::deploy.bowl_sck == 14 &&
+              petfeeder::board::ads1115_address != 0x3c);

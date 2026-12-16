@@ -1,0 +1,12 @@
+set(sources)
+if(CONFIG_PETFEEDER_SHT40 OR CONFIG_PETFEEDER_OLED OR CONFIG_PETFEEDER_SSD1309)
+    list(APPEND sources "peripheral_task.cpp")
+endif()
+if(CONFIG_PETFEEDER_OLED OR CONFIG_PETFEEDER_SSD1309)
+    list(APPEND sources "screen.cpp")
+endif()
+if(CONFIG_PETFEEDER_SSD1309)
+    list(APPEND sources "oled_pages.cpp")
+endif()
+idf_component_register(SRCS ${sources} INCLUDE_DIRS "."
+    PRIV_REQUIRES board esp_driver_gpio esp_driver_i2c esp_timer system_state)

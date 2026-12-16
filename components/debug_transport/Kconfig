@@ -1,0 +1,8 @@
+menu "PetFeeder"
+    config PETFEEDER_USB_DEBUG
+        bool "Enable USB Serial/JTAG JPEG and detection debug output"
+        default n
+        help
+            Stream S01 usb-jtag-v1 packets using a separate task. Application logs
+            remain on UART0. Local vision processing runs with or without USB.
+endmenu

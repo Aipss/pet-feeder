@@ -1,0 +1,7 @@
+config PETFEEDER_DISPENSE
+    bool "Enable explicit, weight-controlled dispense requests"
+    depends on PETFEEDER_HX711 && PETFEEDER_SERVO
+    default n
+    help
+        Does not arm the servo or start any transaction automatically.
+        Requires validated weights, an armed and configured gate, and an explicit request.

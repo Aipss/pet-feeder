@@ -1,0 +1,21 @@
+config PETFEEDER_ONENET
+    bool "Enable OneNET device MQTT over TLS"
+    depends on PETFEEDER_TIME_SERVICE && MBEDTLS_HAVE_TIME_DATE
+    default n
+
+config PETFEEDER_ONENET_REMOTE
+    bool "Allow OneNET commands to enter S12 safety review"
+    depends on PETFEEDER_ONENET && PETFEEDER_FEEDING
+    default n
+
+config PETFEEDER_ONENET_REPORT_MS
+    int "OneNET steady-state property period (ms)"
+    depends on PETFEEDER_ONENET
+    range 1000 600000
+    default 10000
+
+config PETFEEDER_ONENET_ACTIVE_MS
+    int "OneNET feeding property period (ms)"
+    depends on PETFEEDER_ONENET
+    range 500 10000
+    default 1000

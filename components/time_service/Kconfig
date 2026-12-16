@@ -1,0 +1,20 @@
+config PETFEEDER_TIME_SERVICE
+    bool "Enable PetFeeder SNTP and trusted UTC"
+    depends on PETFEEDER_NETWORK
+    default n
+
+config PETFEEDER_NTP_SERVER
+    string "Primary SNTP server"
+    depends on PETFEEDER_TIME_SERVICE
+    default "pool.ntp.org"
+
+config PETFEEDER_NTP_FALLBACK
+    string "Fallback SNTP server (requires two lwIP server slots)"
+    depends on PETFEEDER_TIME_SERVICE
+    default ""
+
+config PETFEEDER_TIME_MAX_AGE_S
+    int "Maximum trusted synchronization age (seconds)"
+    depends on PETFEEDER_TIME_SERVICE
+    range 60 604800
+    default 86400

@@ -1,0 +1,59 @@
+menu "PetFeeder peripheral I2C"
+
+config PETFEEDER_PERIPHERAL_I2C
+    bool "Allow peripheral I2C initialization"
+    depends on PETFEEDER_BOARD_PERIPHERALS_ALLOWED && PETFEEDER_BOARD_HISTORICAL
+    default n
+
+config PETFEEDER_SHT40
+    bool "Enable SHT40"
+    depends on PETFEEDER_PERIPHERAL_I2C
+    default n
+
+config PETFEEDER_SHT40_ADDRESS
+    hex "SHT40 7-bit address"
+    depends on PETFEEDER_SHT40
+    range 0x08 0x77
+    default 0x44
+
+config PETFEEDER_SHT40_PERIOD_MS
+    int "SHT40 measurement period (ms)"
+    depends on PETFEEDER_SHT40
+    range 500 60000
+    default 2000
+
+config PETFEEDER_ENV_STALE_MS
+    int "Environment data expiration (ms)"
+    depends on PETFEEDER_SHT40
+    range 500 180000
+    default 6000
+
+config PETFEEDER_OLED
+    bool "Enable SSD1306 128x64 I2C OLED"
+    depends on PETFEEDER_PERIPHERAL_I2C
+    default n
+
+config PETFEEDER_OLED_ADDRESS
+    hex "OLED 7-bit address"
+    depends on PETFEEDER_OLED
+    range 0x3c 0x3d
+    default 0x3c
+
+config PETFEEDER_OLED_PERIOD_MS
+    int "OLED refresh period (ms)"
+    depends on PETFEEDER_OLED
+    range 250 60000
+    default 1000
+
+config PETFEEDER_SSD1309_SELF_TEST
+    bool "Run one SSD1309 pattern and sleep test on boot"
+    depends on PETFEEDER_SSD1309
+    default n
+
+config PETFEEDER_SSD1309_ROTATION
+    int "SSD1309 home rotation in clockwise quarter turns"
+    depends on PETFEEDER_SSD1309
+    range 0 3
+    default 0
+
+endmenu

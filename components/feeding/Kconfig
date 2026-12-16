@@ -1,0 +1,7 @@
+config PETFEEDER_FEEDING
+    bool "Enable the unified feeding controller and ledger"
+    depends on PETFEEDER_DISPENSE
+    default n
+    help
+        Boot keeps automatic feeding disabled and requires local hardware
+        confirmation, a trusted clock, and an audited ledger before feeding.

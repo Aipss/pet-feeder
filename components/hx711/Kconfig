@@ -1,0 +1,43 @@
+menu "PetFeeder weighing"
+
+config PETFEEDER_HX711
+    bool "Enable dual HX711 GPIO and weighing task"
+    depends on PETFEEDER_BOARD_PERIPHERALS_ALLOWED
+    default n
+    help
+        Enable only after confirming standard PD_SCK/DOUT modules with 3.3 V
+        logic and the SD socket / external JTAG pin reuse on this board.
+
+config PETFEEDER_HX711_POLL_MS
+    int "HX711 readiness poll interval (ms)"
+    depends on PETFEEDER_HX711
+    range 5 50
+    default 10
+
+config PETFEEDER_HX711_STABLE_WINDOW
+    int "Samples in the stability and calibration window"
+    depends on PETFEEDER_HX711
+    range 5 16
+    default 8
+
+config PETFEEDER_HX711_STABLE_MG
+    int "Maximum stable weight span (mg)"
+    depends on PETFEEDER_HX711
+    range 1 100000
+    default 2000
+
+config PETFEEDER_HX711_CAPTURE_COUNTS
+    int "Maximum calibration capture span (ADC counts)"
+    depends on PETFEEDER_HX711
+    range 1 100000
+    default 1000
+
+config PETFEEDER_HX711_CONSOLE
+    bool "Enable weighing commands on UART0"
+    depends on PETFEEDER_HX711 && ESP_CONSOLE_UART_DEFAULT
+    default n
+    help
+        Enable the UART0 debug console for status, tare and calibration.
+        The native USB Serial/JTAG interface is separate.
+
+endmenu

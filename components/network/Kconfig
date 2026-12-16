@@ -1,0 +1,5 @@
+config PETFEEDER_NETWORK
+    bool "Enable PetFeeder Wi-Fi STA"
+    default n
+    help
+        Connects only with valid local private credentials.

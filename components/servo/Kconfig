@@ -1,0 +1,16 @@
+menu "PetFeeder servo"
+
+config PETFEEDER_SERVO
+    bool "Enable MG996R gate controller"
+    depends on PETFEEDER_BOARD_ACTUATION_ALLOWED
+    default n
+    help
+        Enable only after confirming supply, shared ground, input level and
+        mechanical safety. The controller starts disarmed and leaves PWM off.
+
+config PETFEEDER_SERVO_CONSOLE
+    bool "Enable local gate maintenance commands on UART0"
+    depends on PETFEEDER_SERVO && ESP_CONSOLE_UART_DEFAULT
+    default n
+
+endmenu

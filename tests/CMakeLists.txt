@@ -107,3 +107,6 @@ add_test(NAME board_config_guard COMMAND ${Python3_EXECUTABLE} -B
     ${CMAKE_CURRENT_SOURCE_DIR}/test_board_config.py ${CMAKE_CXX_COMPILER}
     ${CMAKE_CURRENT_SOURCE_DIR}/../components/board)
 set_tests_properties(board_config_guard PROPERTIES TIMEOUT 15)
+
+add_executable(probe_test probe_test.cpp)
+add_test(NAME deploy_probe COMMAND probe_test)

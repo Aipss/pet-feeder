@@ -1,0 +1,47 @@
+menu "PetFeeder board"
+
+choice PETFEEDER_BOARD_PROFILE
+    prompt "Pin mapping profile"
+    default PETFEEDER_BOARD_HISTORICAL
+
+config PETFEEDER_BOARD_HISTORICAL
+    bool "Historical S07 mapping (regression and rollback)"
+
+config PETFEEDER_BOARD_CARRIER_V14
+    bool "Carrier Board V1.4 candidate (UNVERIFIED)"
+
+config PETFEEDER_BOARD_DEPLOY
+    bool "Deploy Board Final (safe)"
+
+endchoice
+
+config PETFEEDER_SSD1309
+    bool "H02 single SSD1309 on candidate GPIO41/42 (test only)"
+    depends on PETFEEDER_BOARD_CARRIER_V14 || PETFEEDER_BOARD_DEPLOY
+    default n
+
+config PETFEEDER_UART_PROBE
+    bool "H03 RX only"
+    depends on PETFEEDER_BOARD_DEPLOY
+
+# General peripheral and actuator permissions remain locked.
+# These permissions have no menu prompt and cannot be enabled via defaults.
+config PETFEEDER_BOARD_PERIPHERALS_ALLOWED
+    bool
+    default n
+
+config PETFEEDER_BOARD_ACTUATION_ALLOWED
+    bool
+    default n
+
+config PETFEEDER_BAT_ADC_A
+    bool "Enable battery A ADC"
+    depends on PETFEEDER_BOARD_PERIPHERALS_ALLOWED && PETFEEDER_BOARD_CARRIER_V14
+    default n
+
+config PETFEEDER_BAT_ADC_B
+    bool "Enable battery B ADC"
+    depends on PETFEEDER_BOARD_PERIPHERALS_ALLOWED && PETFEEDER_BOARD_CARRIER_V14
+    default n
+
+endmenu
