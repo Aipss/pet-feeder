@@ -74,10 +74,11 @@ void Channel::transport_error(EnvironmentError error)
     fail(error);
 }
 
-void Channel::push(uint8_t byte, int64_t now_ms)
+FrameResult Channel::push(uint8_t byte, int64_t now_ms)
 {
     Sample sample;
-    switch (parser_.push(byte, sample)) {
+    const auto result = parser_.push(byte, sample);
+    switch (result) {
     case FrameResult::Pending: break;
     case FrameResult::Invalid: fail(EnvironmentError::InvalidFrame); break;
     case FrameResult::Overflow: fail(EnvironmentError::Overflow); break;
@@ -93,6 +94,7 @@ void Channel::push(uint8_t byte, int64_t now_ms)
         state_.error = EnvironmentError::None;
         break;
     }
+    return result;
 }
 
 void Channel::tick(int64_t now_ms, int64_t stale_ms)

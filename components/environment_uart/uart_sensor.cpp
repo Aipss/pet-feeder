@@ -17,7 +17,6 @@ namespace {
 using system_state::EnvironmentError;
 constexpr char tag[] = "uart_env";
 constexpr int64_t retry_ms = 3000;
-constexpr int64_t stats_ms = 30000;
 
 struct Port {
     uart_port_t uart;
@@ -27,8 +26,22 @@ struct Port {
     QueueHandle_t events = nullptr;
     int64_t retry_at = 0;
     bool installed = false;
-    bool init_failed = false;
-    bool had_sample = false;
+    uint32_t reads = 0, rx_bytes = 0;
+    uint32_t fifo_overflow = 0, buffer_full = 0, frame_error = 0, parity_error = 0, breaks = 0;
+    uint32_t parsed = 0, bad = 0;
+    int first_count = 0;
+    bool stale_logged = false;
+
+    void log(const char *reason, int read_result, bool before_read = false) const
+    {
+        ESP_LOGI(tag, "%s %s read_pending=%d read_ret=%d reads=%" PRIu32 " bytes=%" PRIu32
+                 " first_n=%d fifo_ovf=%" PRIu32 " buf_full=%" PRIu32
+                 " frame_err=%" PRIu32 " parity_err=%" PRIu32 " break=%" PRIu32
+                 " parsed=%" PRIu32 " bad=%" PRIu32 " partial=%zu",
+                 name, reason, before_read, read_result, reads, rx_bytes, first_count,
+                 fifo_overflow, buffer_full, frame_error, parity_error, breaks,
+                 parsed, bad, channel.partial_length());
+    }
 
     void init(int64_t now)
     {
@@ -54,13 +67,11 @@ struct Port {
         installed = result == ESP_OK;
         if (installed) {
             channel.waiting(now);
-            ESP_LOGI(tag, "%s UART%d RX%d ready", name, uart, rx);
         } else {
             channel.transport_error(EnvironmentError::Bus);
             retry_at = now + retry_ms;
-            if (!init_failed) ESP_LOGW(tag, "%s initialization: %s", name, esp_err_to_name(result));
+
         }
-        init_failed = !installed;
     }
 
     void poll(int64_t now)
@@ -70,37 +81,64 @@ struct Port {
             return;
         }
 
-        const auto before = channel.state();
         uart_event_t event{};
         for (int i = 0; i < 12 && xQueueReceive(events, &event, 0) == pdTRUE; ++i) {
-            if (event.type == UART_FIFO_OVF || event.type == UART_BUFFER_FULL ||
-                event.type == UART_FRAME_ERR || event.type == UART_PARITY_ERR ||
-                event.type == UART_BREAK) {
-                const bool overflow = event.type == UART_FIFO_OVF || event.type == UART_BUFFER_FULL;
-                channel.transport_error(overflow ? EnvironmentError::Overflow : EnvironmentError::Bus);
-                uart_flush_input(uart);
-                break;
+            switch (event.type) {
+            case UART_FIFO_OVF: ++fifo_overflow; break;
+            case UART_BUFFER_FULL: ++buffer_full; break;
+            case UART_FRAME_ERR: ++frame_error; break;
+            case UART_PARITY_ERR: ++parity_error; break;
+            case UART_BREAK: ++breaks; break;
+            default: continue;
             }
+            std::size_t buffered = 0;
+            const auto buffered_status = uart_get_buffered_data_len(uart, &buffered);
+            const bool overflow = event.type == UART_FIFO_OVF || event.type == UART_BUFFER_FULL;
+            const auto flush_status = uart_flush_input(uart);
+            ESP_LOGW(tag, "%s hw_event=%d buffered_before_flush=%zu buffered_status=%s flush=%s",
+                     name, event.type, buffered, esp_err_to_name(buffered_status),
+                     esp_err_to_name(flush_status));
+            log("hardware_error_before_read", 0, true);
+            channel.transport_error(overflow ? EnvironmentError::Overflow : EnvironmentError::Bus);
+            break;
         }
 
         uint8_t bytes[128];
+        ++reads;
         const int count = uart_read_bytes(uart, bytes, sizeof(bytes), 0);
         if (count < 0) {
+            log("read_error", count);
             channel.transport_error(EnvironmentError::Bus);
             uart_driver_delete(uart);
             events = nullptr;
             installed = false;
             retry_at = now + retry_ms;
         }
-        for (int i = 0; i < count; ++i) channel.push(bytes[i], now);
+        if (count > 0) {
+            rx_bytes += count;
+            if (first_count == 0) {
+                first_count = count;
+                const auto prefix_size = count < 32 ? count : 32;
+                ESP_LOGI(tag, "%s first_rx read_ret=%d first_n=%d", name, count, first_count);
+                ESP_LOG_BUFFER_HEX_LEVEL(tag, bytes, prefix_size, ESP_LOG_INFO);
+                log("first_rx_stats", count);
+            }
+        }
+        for (int i = 0; i < count; ++i) {
+            const auto result = channel.push(bytes[i], now);
+            if (result == FrameResult::Sample) {
+                if (++parsed == 1) log("first_valid_frame", count);
+            } else if (result == FrameResult::Invalid || result == FrameResult::Overflow) {
+                if (++bad == 1) {
+                    log(result == FrameResult::Overflow ? "first_parser_overflow" :
+                                                         "first_parser_invalid", count);
+                }
+            }
+        }
         channel.tick(now, CONFIG_PETFEEDER_UART_ENV_STALE_MS);
-        const auto &after = channel.state();
-        if (after.valid && !before.valid) {
-            ESP_LOGI(tag, "%s %s", name, had_sample ? "recovered" : "first valid frame");
-            had_sample = true;
-        } else if (!after.valid && after.error != before.error &&
-                   (before.valid || before.error == EnvironmentError::Waiting)) {
-            ESP_LOGW(tag, "%s invalid, error=%u", name, static_cast<unsigned>(after.error));
+        if (!stale_logged && channel.state().error == EnvironmentError::Stale) {
+            stale_logged = true;
+            log("first_stale", count);
         }
     }
 };
@@ -110,23 +148,11 @@ void run(void *)
     Port room{static_cast<uart_port_t>(board::environment_uart), board::deploy.environment_rx, "ROOM"};
     Port tank{static_cast<uart_port_t>(board::hopper_uart), board::deploy.hopper_rx, "TANK"};
     vTaskDelay(pdMS_TO_TICKS(board::deploy_peripheral_settle_ms));
-    int64_t next_stats = esp_timer_get_time() / 1000 + stats_ms;
-    uint32_t previous_room_errors = 0, previous_tank_errors = 0;
     for (;;) {
         const auto now = esp_timer_get_time() / 1000;
         room.poll(now);
         tank.poll(now);
         system_state::publish_environment_pair({room.channel.state(), tank.channel.state()});
-        if (now >= next_stats) {
-            const auto room_errors = room.channel.errors();
-            const auto tank_errors = tank.channel.errors();
-            if (room_errors != previous_room_errors || tank_errors != previous_tank_errors) {
-                ESP_LOGW(tag, "errors total ROOM=%" PRIu32 " TANK=%" PRIu32, room_errors, tank_errors);
-            }
-            previous_room_errors = room_errors;
-            previous_tank_errors = tank_errors;
-            next_stats = now + stats_ms;
-        }
         vTaskDelay(pdMS_TO_TICKS(20));
     }
 }

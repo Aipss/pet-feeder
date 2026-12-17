@@ -16,6 +16,7 @@ class Parser {
 public:
     FrameResult push(uint8_t byte, Sample &sample);
     void discard_until_boundary();
+    std::size_t partial_length() const { return used_; }
 
 private:
     std::array<uint8_t, 16> frame_{};
@@ -26,7 +27,8 @@ private:
 class Channel {
 public:
     void waiting(int64_t now_ms);
-    void push(uint8_t byte, int64_t now_ms);
+    FrameResult push(uint8_t byte, int64_t now_ms);
+    std::size_t partial_length() const { return parser_.partial_length(); }
     void transport_error(system_state::EnvironmentError error);
     void tick(int64_t now_ms, int64_t stale_ms);
     const system_state::EnvironmentState &state() const { return state_; }

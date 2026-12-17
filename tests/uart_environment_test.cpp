@@ -47,8 +47,10 @@ void protocol()
     CHECK(feed(room, "R:100.0RH 999.9C\r", sample) == 1);
     CHECK(sample.humidity_tenths == 1000 && sample.temperature_tenths == 9999);
     CHECK(feed(room, "\n\r\nR:047.", sample) == 0);
+    CHECK(room.partial_length() == 6);
     CHECK(feed(room, "5RH 023.8C", sample) == 0);
     CHECK(feed(room, "\r", sample) == 1);
+    CHECK(room.partial_length() == 0);
     CHECK(feed(room, "\nR:047.5RH 023.8C\r\nR:046.6RH 024.1C\r\n", sample) == 2);
 
     for (const auto invalid : {"X:047.5RH 023.8C\n", "R:047,5RH 023.8C\n",
