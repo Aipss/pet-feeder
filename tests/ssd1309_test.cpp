@@ -1,3 +1,4 @@
+#include <fstream>
 #include "board.hpp"
 #include "oled_pages.hpp"
 #include "ssd1309.hpp"
@@ -215,9 +216,60 @@ void test_schedule()
     CHECK(deploy_schedule.due(25000));
 }
 
-int main()
+void test_dual_dashboard(const char *preview)
+{
+    petfeeder::system_state::WeightState weights;
+    petfeeder::system_state::EnvironmentPairState env;
+    Screen screen, expected;
+    env.tank.valid = true;
+    env.tank.temperature_c = 24.1f;
+    env.tank.humidity_rh = 46.6f;
+    auto page = dual_dashboard(weights, env, true, false, false);
+    CHECK(std::string_view(page.hopper.weight.data()) == "--.-g");
+    CHECK(std::string_view(page.hopper.temperature.data()) == "24.1C");
+    CHECK(std::string_view(page.hopper.humidity.data()) == "46.6%");
+    CHECK(std::string_view(page.bowl.temperature.data()) == "--.-C");
+    weights.hopper.raw_valid = weights.hopper.weight_valid = true;
+    weights.hopper.weight_g = 123.4f;
+    CHECK(std::string_view(dual_dashboard(weights, env, true, false, false).hopper.weight.data()) == "--.-g");
+    weights.hopper.calibrated = true;
+    CHECK(std::string_view(dual_dashboard(weights, env, true, false, false).hopper.weight.data()) == "123.4g");
+    weights.hopper.weight_g = 1e30f;
+    CHECK(std::string_view(dual_dashboard(weights, env, true, false, false).hopper.weight.data()) == "--.-g");
+    render_dual_dashboard(screen, page);
+    for (int x = 0; x < 128; ++x) CHECK(pixel(screen, x, 52));
+    for (int y = 0; y < 52; ++y) CHECK(pixel(screen, 63, y));
+    for (int left : {0, 64}) {
+        int title_pixels = 0;
+        for (int y = 0; y < 16; ++y)
+            for (int x = left + 1; x < left + 62; ++x) title_pixels += pixel(screen, x, y);
+        CHECK(title_pixels > 0);
+    }
+    expected.text(1, 55, "V:OK");
+    expected.text(40, 55, "N:OFF");
+    expected.text(83, 55, "F:LOCK");
+    for (int y = 54; y < 64; ++y)
+        for (int x = 0; x < 128; ++x) CHECK(pixel(screen, x, y) == pixel(expected, x, y));
+    env.room.valid = true;
+    env.room.temperature_c = 23.8f;
+    env.room.humidity_rh = 47.5f;
+    auto recovered = dual_dashboard(weights, env, true, false, false);
+    CHECK(recovered.hopper == page.hopper);
+    CHECK(std::string_view(recovered.bowl.temperature.data()) == "23.8C");
+    if (preview) {
+        render_dual_dashboard(screen, recovered);
+        std::ofstream file(preview, std::ios::binary);
+        file << "P5\n128 64\n255\n";
+        for (int y = 0; y < 64; ++y)
+            for (int x = 0; x < 128; ++x) file.put(pixel(screen, x, y) ? char(255) : char(0));
+        CHECK(file.good());
+    }
+}
+
+int main(int argc, char **argv)
 {
     test_address_and_io();
     test_rendering();
     test_schedule();
+    test_dual_dashboard(argc > 1 ? argv[1] : nullptr);
 }

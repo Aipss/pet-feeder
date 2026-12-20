@@ -1,5 +1,8 @@
 #include "oled_pages.hpp"
 
+#include <cmath>
+#include <cstdio>
+
 namespace petfeeder::peripheral {
 namespace {
 
@@ -85,6 +88,64 @@ void render_dashboard(Screen &screen, Dashboard state)
         screen.text(68, 46, network_label(state.network));
         screen.text(0, 56, "FEED LOCK");
     }
+}
+
+namespace {
+DashboardColumn::Value field(float value, bool valid, char unit, std::size_t max_chars)
+{
+    DashboardColumn::Value text{};
+    if (valid && std::isfinite(value)) {
+        const int size = std::snprintf(text.data(), text.size(), "%.1f%c", static_cast<double>(value), unit);
+        if (size > 0 && static_cast<std::size_t>(size) <= max_chars) return text;
+        text = {};
+    }
+    std::snprintf(text.data(), text.size(), "--.-%c", unit);
+    return text;
+}
+
+DashboardColumn column(const system_state::WeightChannelState &weight,
+                       const system_state::EnvironmentState &environment)
+{
+    return {field(weight.weight_g, weight.raw_valid && weight.calibrated && weight.weight_valid, 'g', 10),
+            field(environment.temperature_c, environment.valid, 'C', 9),
+            field(environment.humidity_rh, environment.valid, '%', 10)};
+}
+
+void draw_column(Screen &screen, int x, std::u32string_view title, const DashboardColumn &values)
+{
+    chinese(screen, x + 15, 0, title);
+    screen.text(x + 1, 18, values.weight.data());
+    const std::string_view temperature(values.temperature.data());
+    screen.text(x + 1, 29, temperature.substr(0, temperature.size() - 1));
+    const int degree = x + 1 + 6 * static_cast<int>(temperature.size() - 1);
+    screen.line(degree + 1, 29, 2);
+    screen.line(degree + 1, 31, 2);
+    screen.pixel(degree, 30);
+    screen.pixel(degree + 3, 30);
+    screen.text(degree + 5, 29, "C");
+    screen.text(x + 1, 41, values.humidity.data());
+}
+}
+
+DualDashboard dual_dashboard(const system_state::WeightState &weight,
+                             const system_state::EnvironmentPairState &environment,
+                             bool vision, bool network, bool feeding_ready)
+{
+    return {column(weight.hopper, environment.tank), column(weight.bowl, environment.room),
+            vision, network, feeding_ready};
+}
+
+void render_dual_dashboard(Screen &screen, const DualDashboard &state)
+{
+    if (screen.logical_width() < 128) screen.rotate(Rotation::Deg0);
+    screen.clear();
+    draw_column(screen, 0, U"粮仓", state.hopper);
+    draw_column(screen, 64, U"猫碗", state.bowl);
+    for (int y = 0; y < 52; ++y) screen.pixel(63, y);
+    screen.line(0, 52, 128);
+    screen.text(1, 55, state.vision ? "V:OK" : "V:ERR");
+    screen.text(40, 55, state.network ? "N:ON" : "N:OFF");
+    screen.text(83, 55, state.feeding_ready ? "F:READY" : "F:LOCK");
 }
 
 void render_pattern(Screen &screen, Pattern pattern, Rotation rotation)

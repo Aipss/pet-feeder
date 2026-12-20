@@ -245,6 +245,21 @@ void report_oled_heap()
              static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
 }
 
+#if CONFIG_PETFEEDER_BOARD_DEPLOY
+DualDashboard read_dashboard(bool)
+{
+    const auto net = system_state::read_network();
+    const auto cloud = system_state::read_cloud();
+    const auto feeding = system_state::read_feeding();
+    const auto servo = system_state::read_servo();
+    return dual_dashboard(system_state::read_weight(), system_state::read_environment_pair(),
+                          system_state::read_vision().vision.valid,
+                          net.ip_valid && (!cloud.enabled || cloud.phase == onenet::Phase::Online),
+                          feeding.enabled && feeding.hardware_confirmed && feeding.manual_allowed &&
+                          !feeding.fault_locked && servo.enabled && servo.armed && servo.configured &&
+                          servo.fault == servo::Fault::None);
+}
+#else
 Dashboard read_dashboard(bool recovered)
 {
     const auto net = system_state::read_network();
@@ -254,6 +269,7 @@ Dashboard read_dashboard(bool recovered)
                              ? NetworkView::Fault : NetworkView::Connecting;
     return {system_state::read_vision().vision.valid, network, recovered};
 }
+#endif
 
 #if CONFIG_PETFEEDER_SSD1309_SELF_TEST
 struct DemoStep {
@@ -284,7 +300,7 @@ struct CandidateDisplay {
     RefreshSchedule schedule;
 #endif
     Result health = Result::InvalidAddress;
-    Dashboard shown{};
+    decltype(read_dashboard(false)) shown{};
     bool valid = false;
     bool dashboard_shown = false;
     int64_t recovered_until = 0;
@@ -352,7 +368,11 @@ struct CandidateDisplay {
             const bool check_health = now >= health_poll_at;
             if (!dashboard_shown || !(shown == dashboard) || check_health) {
                 screen.rotate(static_cast<Rotation>(CONFIG_PETFEEDER_SSD1309_ROTATION));
+#if CONFIG_PETFEEDER_BOARD_DEPLOY
+                render_dual_dashboard(screen, dashboard);
+#else
                 render_dashboard(screen, dashboard);
+#endif
                 result = oled.flush(screen);
 #if CONFIG_PETFEEDER_SSD1309_SELF_TEST
                 if (result == Result::Ok && demo_step == std::size(demo) + 1) {

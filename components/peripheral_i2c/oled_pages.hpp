@@ -16,6 +16,30 @@ struct Dashboard {
     }
 };
 
+struct DashboardColumn {
+    using Value = std::array<char, 11>;
+    Value weight{}, temperature{}, humidity{};
+    bool operator==(const DashboardColumn &other) const
+    {
+        return weight == other.weight && temperature == other.temperature && humidity == other.humidity;
+    }
+};
+
+struct DualDashboard {
+    DashboardColumn hopper, bowl;
+    bool vision = false, network = false, feeding_ready = false;
+    bool operator==(const DualDashboard &other) const
+    {
+        return hopper == other.hopper && bowl == other.bowl &&
+               vision == other.vision && network == other.network && feeding_ready == other.feeding_ready;
+    }
+};
+
+DualDashboard dual_dashboard(const system_state::WeightState &weight,
+                             const system_state::EnvironmentPairState &environment,
+                             bool vision, bool network, bool feeding_ready);
+void render_dual_dashboard(Screen &screen, const DualDashboard &state);
+
 enum class Pattern { Black, White, Corners, Checker, Ascii, Chinese, Orientation };
 void render_dashboard(Screen &screen, Dashboard state);
 void render_pattern(Screen &screen, Pattern pattern, Rotation rotation);
