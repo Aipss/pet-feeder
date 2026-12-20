@@ -17,7 +17,7 @@ struct Dashboard {
 };
 
 struct DashboardColumn {
-    using Value = std::array<char, 11>;
+    using Value = std::array<char, 7>;
     Value weight{}, temperature{}, humidity{};
     bool operator==(const DashboardColumn &other) const
     {
@@ -27,17 +27,24 @@ struct DashboardColumn {
 
 struct DualDashboard {
     DashboardColumn hopper, bowl;
-    bool vision = false, network = false, feeding_ready = false;
+    char vision = '?', network = '?';
+    bool feeding_ready = false;
+    std::array<char, 6> clock{"--:--"};
+    std::array<char, 9> date{"--/--/--"};
+    // No completion timestamp or scheduler in the current production snapshot.
+    std::array<char, 4> last{"--"}, next{"--"};
     bool operator==(const DualDashboard &other) const
     {
         return hopper == other.hopper && bowl == other.bowl &&
+               clock == other.clock && date == other.date && last == other.last && next == other.next &&
                vision == other.vision && network == other.network && feeding_ready == other.feeding_ready;
     }
 };
 
 DualDashboard dual_dashboard(const system_state::WeightState &weight,
                              const system_state::EnvironmentPairState &environment,
-                             bool vision, bool network, bool feeding_ready);
+                             const system_state::VisionSnapshot &vision, char network, bool feeding_ready);
+void set_clock(DualDashboard &page, const time_service::TimeState &time, int offset_minutes);
 void render_dual_dashboard(Screen &screen, const DualDashboard &state);
 
 enum class Pattern { Black, White, Corners, Checker, Ascii, Chinese, Orientation };

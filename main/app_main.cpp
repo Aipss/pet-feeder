@@ -27,7 +27,7 @@
 #include "servo_task.hpp"
 #endif
 
-#if CONFIG_PETFEEDER_HX711
+#if CONFIG_PETFEEDER_HX711 || CONFIG_PETFEEDER_HX_CAL
 #include "weighing_task.hpp"
 #endif
 
@@ -91,6 +91,9 @@ void start_console(bool weight_ready, bool servo_ready)
 #include "uart_sensor.hpp"
 #endif
 
+#if CONFIG_PETFEEDER_HX_RAW && !CONFIG_PETFEEDER_HX_CAL
+namespace petfeeder::hx711 { void start_raw(); }
+#endif
 extern "C" void app_main()
 {
     ESP_LOGI("petfeeder", "Board profile: %s, actuation and feeding locked",
@@ -111,11 +114,14 @@ extern "C" void app_main()
         ESP_LOGW("petfeeder", "UART environment unavailable: %s", esp_err_to_name(error));
     }
 #endif
+#if CONFIG_PETFEEDER_HX_RAW && !CONFIG_PETFEEDER_HX_CAL
+    petfeeder::hx711::start_raw();
+#endif
     const auto vision_error = petfeeder::vision::start();
     if (vision_error != ESP_OK) {
         ESP_LOGE("petfeeder", "Vision task unavailable: %s", esp_err_to_name(vision_error));
     }
-#if CONFIG_PETFEEDER_HX711
+#if CONFIG_PETFEEDER_HX711 || CONFIG_PETFEEDER_HX_CAL
     const auto weight_error = petfeeder::hx711::start();
     if (weight_error != ESP_OK) {
         ESP_LOGE("petfeeder", "Weighing task unavailable: %s", esp_err_to_name(weight_error));

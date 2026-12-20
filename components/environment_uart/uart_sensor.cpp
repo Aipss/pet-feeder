@@ -147,11 +147,20 @@ void run(void *)
 {
     Port room{static_cast<uart_port_t>(board::environment_uart), board::deploy.environment_rx, "ROOM"};
     Port tank{static_cast<uart_port_t>(board::hopper_uart), board::deploy.hopper_rx, "TANK"};
+    int64_t report_at = 10000;
     vTaskDelay(pdMS_TO_TICKS(board::deploy_peripheral_settle_ms));
     for (;;) {
         const auto now = esp_timer_get_time() / 1000;
         room.poll(now);
         tank.poll(now);
+        if (now >= report_at) {
+            for (const Port *port : {&room, &tank}) {
+                const auto &s = port->channel.state();
+                ESP_LOGI(tag, "%s sample_time_ms=%" PRId64 " valid=%d parsed=%" PRIu32 " bad=%" PRIu32,
+                         port->name, s.sample_time_ms, s.valid, port->parsed, port->bad);
+            }
+            report_at = now + 10000;
+        }
         system_state::publish_environment_pair({room.channel.state(), tank.channel.state()});
         vTaskDelay(pdMS_TO_TICKS(20));
     }

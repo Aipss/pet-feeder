@@ -10,3 +10,6 @@ if(CONFIG_PETFEEDER_SSD1309)
 endif()
 idf_component_register(SRCS ${sources} INCLUDE_DIRS "."
     PRIV_REQUIRES board esp_driver_gpio esp_driver_i2c esp_timer system_state)
+if(CONFIG_PETFEEDER_BOARD_DEPLOY AND CONFIG_PETFEEDER_SSD1309)
+    target_compile_options(${COMPONENT_LIB} PRIVATE -fstack-usage)
+endif()

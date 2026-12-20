@@ -216,60 +216,120 @@ void test_schedule()
     CHECK(deploy_schedule.due(25000));
 }
 
-void test_dual_dashboard(const char *preview)
+void test_dual_dashboard(const char *prefix)
 {
-    petfeeder::system_state::WeightState weights;
-    petfeeder::system_state::EnvironmentPairState env;
-    Screen screen, expected;
-    env.tank.valid = true;
-    env.tank.temperature_c = 24.1f;
-    env.tank.humidity_rh = 46.6f;
-    auto page = dual_dashboard(weights, env, true, false, false);
-    CHECK(std::string_view(page.hopper.weight.data()) == "--.-g");
-    CHECK(std::string_view(page.hopper.temperature.data()) == "24.1C");
-    CHECK(std::string_view(page.hopper.humidity.data()) == "46.6%");
-    CHECK(std::string_view(page.bowl.temperature.data()) == "--.-C");
-    weights.hopper.raw_valid = weights.hopper.weight_valid = true;
-    weights.hopper.weight_g = 123.4f;
-    CHECK(std::string_view(dual_dashboard(weights, env, true, false, false).hopper.weight.data()) == "--.-g");
-    weights.hopper.calibrated = true;
-    CHECK(std::string_view(dual_dashboard(weights, env, true, false, false).hopper.weight.data()) == "123.4g");
-    weights.hopper.weight_g = 1e30f;
-    CHECK(std::string_view(dual_dashboard(weights, env, true, false, false).hopper.weight.data()) == "--.-g");
-    render_dual_dashboard(screen, page);
-    for (int x = 0; x < 128; ++x) CHECK(pixel(screen, x, 52));
-    for (int y = 0; y < 52; ++y) CHECK(pixel(screen, 63, y));
-    for (int left : {0, 64}) {
-        int title_pixels = 0;
-        for (int y = 0; y < 16; ++y)
-            for (int x = left + 1; x < left + 62; ++x) title_pixels += pixel(screen, x, y);
-        CHECK(title_pixels > 0);
-    }
-    expected.text(1, 55, "V:OK");
-    expected.text(40, 55, "N:OFF");
-    expected.text(83, 55, "F:LOCK");
-    for (int y = 54; y < 64; ++y)
-        for (int x = 0; x < 128; ++x) CHECK(pixel(screen, x, y) == pixel(expected, x, y));
-    env.room.valid = true;
-    env.room.temperature_c = 23.8f;
-    env.room.humidity_rh = 47.5f;
-    auto recovered = dual_dashboard(weights, env, true, false, false);
-    CHECK(recovered.hopper == page.hopper);
-    CHECK(std::string_view(recovered.bowl.temperature.data()) == "23.8C");
-    if (preview) {
-        render_dual_dashboard(screen, recovered);
-        std::ofstream file(preview, std::ios::binary);
+    using namespace petfeeder;
+    system_state::WeightState weights;
+    system_state::EnvironmentPairState env;
+    system_state::VisionSnapshot vision;
+    vision.vision.valid = true;
+    vision.vision.has_frame = true;
+    vision.vision.pet_present = false;
+    Screen screen;
+    screen.check_layout = true;
+    auto page = [&]() { return dual_dashboard(weights, env, vision, '-', false); };
+    auto preview = [&](const char *name, const DualDashboard &state) {
+        render_dual_dashboard(screen, state);
+        for (int x = 0; x < 128; ++x) CHECK(pixel(screen, x, 48));
+        for (int y = 0; y < 48; ++y) CHECK(pixel(screen, 63, y));
+        for (int left : {0,64}) {
+            int ink = 0;
+            for (int y=0; y<16; ++y)
+                for (int x=left; x<left+63; ++x) ink += pixel(screen,x,y);
+            CHECK(ink > 0);
+        }
+        if (!prefix) return;
+        std::ofstream file(std::string(prefix)+name+".pgm", std::ios::binary);
         file << "P5\n128 64\n255\n";
         for (int y = 0; y < 64; ++y)
-            for (int x = 0; x < 128; ++x) file.put(pixel(screen, x, y) ? char(255) : char(0));
+            for (int x = 0; x < 128; ++x) file.put(pixel(screen,x,y) ? char(255) : char(0));
         CHECK(file.good());
-    }
+    };
+    auto empty = page();
+    CHECK(std::string_view(empty.hopper.weight.data()) == "---g");
+    CHECK(std::string_view(empty.hopper.temperature.data()) == "--.-C");
+    CHECK(std::string_view(empty.bowl.humidity.data()) == "--%");
+    CHECK(std::string_view(empty.clock.data()) == "--:--");
+    CHECK(std::string_view(empty.date.data()) == "--/--/--");
+    CHECK(std::string_view(empty.last.data()) == "--" && empty.next == empty.last);
+    CHECK(empty.vision == '+' && empty.network == '-' && !empty.feeding_ready);
+    preview("empty", empty);
+    env.tank = {true,22.8f,45.7f};
+    env.room = {true,22.2f,47.3f};
+    env.tank.sample_time_ms = env.room.sample_time_ms = 100;
+    const auto both = page();
+    CHECK(std::string_view(both.hopper.temperature.data()) == "22.8C");
+    CHECK(std::string_view(both.bowl.temperature.data()) == "22.2C");
+    CHECK(std::string_view(both.hopper.humidity.data()) == "46%");
+    CHECK(std::string_view(both.bowl.humidity.data()) == "47%");
+    preview("current", both);
+    expire_environment(env.room,3599,3500);
+    CHECK(page() == both);
+    expire_environment(env.room,3600,3500);
+    CHECK(page().hopper == both.hopper && page().bowl == empty.bowl);
+    preview("room-off",page());
+    expire_environment(env.tank,3600,3500);
+    CHECK(page() == empty);
+    env.room.valid = true;
+    CHECK(page().bowl == both.bowl && page().hopper == empty.hopper);
+    env.tank.valid = true;
+    CHECK(page() == both);
+    weights.hopper.raw_valid = weights.hopper.weight_valid = true;
+    weights.hopper.weight_g = 1234.6f;
+    CHECK(page().hopper.weight == empty.hopper.weight);
+    weights.hopper.calibrated = true;
+    weights.bowl = weights.hopper;
+    weights.bowl.weight_g = 92.2f;
+    auto full = dual_dashboard(weights, env, vision, '+', true);
+    CHECK(std::string_view(full.hopper.weight.data()) == "1235g");
+    CHECK(std::string_view(full.bowl.weight.data()) == "92g");
+    weights.hopper.weight_valid = false;
+    CHECK(page().hopper.weight == empty.hopper.weight);
+    CHECK(page().bowl.weight == full.bowl.weight);
+    CHECK(page().hopper.temperature == full.hopper.temperature);
+    weights.hopper.weight_valid = true;
+    time_service::TimeState time;
+    time.phase = time_service::Phase::Synced;
+    time.utc_valid = true;
+    time.utc_seconds = 1704067200;
+    set_clock(full,time,480);
+    CHECK(std::string_view(full.clock.data()) == "08:00");
+    CHECK(std::string_view(full.date.data()) == "24/01/01");
+    full.last = {"5m"};
+    full.next = {"2h"};
+    preview("full",full);
+    time.utc_valid = false;
+    set_clock(full,time,480);
+    CHECK(full.clock == empty.clock && full.date == empty.date);
+    weights.hopper.weight_g = 99999;
+    weights.bowl.weight_g = -9999;
+    env.tank.temperature_c = -99.9f;
+    env.room.temperature_c = 999.9f;
+    env.room.humidity_rh = env.tank.humidity_rh = 100;
+    auto edge = page();
+    edge.last = {"59m"};
+    edge.next = {"23h"};
+    edge.date = {"88/08/28"};
+    edge.clock = {"23:59"};
+    CHECK(std::string_view(edge.hopper.temperature.data()) == "-99.9C");
+    CHECK(std::string_view(edge.hopper.humidity.data()) == "100%");
+    CHECK(std::string_view(edge.hopper.weight.data()) == "99999g");
+    preview("edge",edge);
+    weights.hopper.weight_g = 1e30f;
+    CHECK(page().hopper.weight == empty.hopper.weight);
+    vision.vision.valid = false;
+    CHECK(page().vision == '-');
+    vision = {};
+    CHECK(page().vision == '?');
 }
 
 int main(int argc, char **argv)
 {
+    if (argc > 1) {
+        test_dual_dashboard(argc > 2 ? argv[2] : nullptr);
+        return 0;
+    }
     test_address_and_io();
     test_rendering();
     test_schedule();
-    test_dual_dashboard(argc > 1 ? argv[1] : nullptr);
 }

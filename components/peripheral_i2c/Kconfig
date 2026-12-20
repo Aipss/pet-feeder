@@ -56,4 +56,10 @@ config PETFEEDER_SSD1309_ROTATION
     range 0 3
     default 0
 
+config PETFEEDER_DISPLAY_UTC_MINUTES
+    int "Dashboard UTC offset (minutes)"
+    depends on PETFEEDER_SSD1309 && PETFEEDER_BOARD_DEPLOY
+    range -720 840
+    default 480
+
 endmenu

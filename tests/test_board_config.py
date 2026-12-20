@@ -42,6 +42,15 @@ class BoardConfigTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("H02 SSD1309 requires", result.stderr)
 
+    def test_f_offline_safety(self):
+        profile = ("PETFEEDER_BOARD_DEPLOY", "PETFEEDER_UART_ENVIRONMENT",
+                   "PETFEEDER_HX_RAW", "PETFEEDER_HX_CAL", OLED_CONFIG[0], *OLED_CONFIG[2:])
+        ok = compile_board(*profile)
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        for flag in (*FORBIDDEN, "NETWORK", "TIME_SERVICE", "ONENET", "UART_PROBE"):
+            with self.subTest(flag=flag):
+                self.assertNotEqual(compile_board(*profile, "PETFEEDER_" + flag).returncode, 0)
+
     def test_uart_environment_ownership(self):
         feature = "PETFEEDER_UART_ENVIRONMENT"
         deploy = "PETFEEDER_BOARD_DEPLOY"

@@ -1,5 +1,15 @@
 menu "PetFeeder weighing"
 
+config PETFEEDER_HX_RAW
+    bool "H04-A dual raw sampling"
+    depends on PETFEEDER_BOARD_DEPLOY && PETFEEDER_UART_ENVIRONMENT && PETFEEDER_SSD1309
+    default n
+
+config PETFEEDER_HX_CAL
+    bool "H04-B manual calibration via USB Serial/JTAG"
+    depends on PETFEEDER_HX_RAW && ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG
+    default n
+
 config PETFEEDER_HX711
     bool "Enable dual HX711 GPIO and weighing task"
     depends on PETFEEDER_BOARD_PERIPHERALS_ALLOWED

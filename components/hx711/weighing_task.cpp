@@ -13,6 +13,15 @@
 #include "sdkconfig.h"
 
 #include <limits>
+#if CONFIG_PETFEEDER_HX_CAL
+#include "calibration_record.hpp"
+#include "weight_input.hpp"
+#if !CONFIG_PETFEEDER_HX_RAW || !CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG
+#error "H04-B requires raw HX and USB Serial/JTAG secondary console"
+#endif
+#include "raw.hpp"
+#include "hal/usb_serial_jtag_ll.h"
+#endif
 
 namespace petfeeder::hx711 {
 namespace {
@@ -20,7 +29,13 @@ using system_state::CalibrationStatus;
 using system_state::WeightError;
 
 constexpr char tag[] = "weighing";
+#if CONFIG_PETFEEDER_HX_CAL
+constexpr char nvs_namespace[] = "hx_deploy_f";
+using Stored = Record;
+constexpr FilterConfig filter_config{};
+#else
 constexpr char nvs_namespace[] = "hx711_cal";
+using Stored = Calibration;
 constexpr int64_t capture_timeout_ms = 5000;
 constexpr unsigned poll_interval_ms = CONFIG_PETFEEDER_HX711_POLL_MS;
 constexpr FilterConfig filter_config{
@@ -35,31 +50,41 @@ struct Request {
     double reference_g = 0.0;
 };
 
+#endif
 struct Scale {
     Scale(Channel channel, int sck, int dout, const char *key)
-        : driver(sck, dout), weight(channel, filter_config), key(key) {}
+        : driver(sck, dout), weight(channel, filter_config), key(key), id(channel) {}
 
     system_state::WeightChannelState snapshot(int64_t now) const
     {
         auto state = weight.state(now);
+#if !CONFIG_PETFEEDER_HX_CAL
         if (capturing) {
             state.weight_valid = false;
             state.stable = false;
             state.weight_g = std::numeric_limits<float>::quiet_NaN();
         }
+#endif
         return state;
     }
 
     Hx711 driver;
     WeightChannel weight;
     const char *key;
+    Channel id;
     bool available = false;
+#if CONFIG_PETFEEDER_HX_CAL
+    RawStats stats{};
+#else
     bool capturing = false;
     Request request;
     int64_t capture_started_ms = 0;
+#endif
 };
 
+#if !CONFIG_PETFEEDER_HX_CAL
 QueueHandle_t requests = nullptr;
+#endif
 
 int64_t now_ms()
 {
@@ -74,7 +99,7 @@ void load(Scale &scale, esp_err_t nvs_init)
         result = nvs_open(nvs_namespace, NVS_READONLY, &handle);
     }
 
-    Calibration calibration;
+    Stored calibration;
     size_t length = sizeof(calibration);
     if (result == ESP_OK) {
         result = nvs_get_blob(handle, scale.key, &calibration, &length);
@@ -82,7 +107,12 @@ void load(Scale &scale, esp_err_t nvs_init)
     }
 
     if (result == ESP_OK && length == sizeof(calibration)) {
+#if CONFIG_PETFEEDER_HX_CAL
+        if (calibration.install(scale.weight, scale.id, true, false)) return;
+        scale.weight.restore(nullptr, CalibrationStatus::Invalid);
+#else
         scale.weight.restore(&calibration, CalibrationStatus::Invalid);
+#endif
     } else {
         auto status = CalibrationStatus::StorageError;
         if (result == ESP_ERR_NVS_NOT_FOUND) {
@@ -96,19 +126,28 @@ void load(Scale &scale, esp_err_t nvs_init)
             ESP_LOGW(tag, "%s NVS load: %s", scale.key, esp_err_to_name(result));
         }
     }
+#if CONFIG_PETFEEDER_HX_CAL
+    scale.weight.set_revision(0);
+    ESP_LOGW(tag, "%s missing or invalid deployment record, calibration required", scale.key);
+#endif
 }
 
-esp_err_t save(const char *key, const Calibration &calibration)
+esp_err_t save(const char *key, const Stored &calibration)
 {
     nvs_handle_t handle;
     auto result = nvs_open(nvs_namespace, NVS_READWRITE, &handle);
     if (result != ESP_OK) {
         return result;
     }
+#if CONFIG_PETFEEDER_HX_CAL
+    result = save_verified(calibration, ESP_ERR_INVALID_RESPONSE,
+        [&] { return nvs_set_blob(handle, key, &calibration, sizeof(calibration)); },
+        [&] { return nvs_commit(handle); },
+        [&](Record &check, size_t &size) { return nvs_get_blob(handle, key, &check, &size); });
+#else
     result = nvs_set_blob(handle, key, &calibration, sizeof(calibration));
-    if (result == ESP_OK) {
-        result = nvs_commit(handle);
-    }
+    if (result == ESP_OK) result = nvs_commit(handle);
+#endif
     nvs_close(handle);
     return result;
 }
@@ -124,6 +163,7 @@ void init(Scale &scale, esp_err_t nvs_init)
     }
 }
 
+#if !CONFIG_PETFEEDER_HX_CAL
 void capture(Scale &scale, const Request &command, int64_t now)
 {
     if (!scale.available || scale.capturing ||
@@ -137,14 +177,19 @@ void capture(Scale &scale, const Request &command, int64_t now)
     scale.weight.reset_filter();
 }
 
+#endif
 void poll(Scale &scale, int64_t now)
 {
     if (!scale.available) {
         return;
     }
 
-    int32_t adc;
-    switch (scale.driver.poll(now, adc)) {
+    int32_t adc = 0;
+    const auto result = scale.driver.poll(now, adc);
+#if CONFIG_PETFEEDER_HX_CAL
+    scale.stats.update(result, adc, esp_timer_get_time());
+#endif
+    switch (result) {
     case ReadResult::Waiting:
         break;
     case ReadResult::Sample:
@@ -159,6 +204,7 @@ void poll(Scale &scale, int64_t now)
     }
 }
 
+#if !CONFIG_PETFEEDER_HX_CAL
 void finish_capture(Scale &scale, int64_t now)
 {
     if (!scale.capturing) {
@@ -192,14 +238,155 @@ void finish_capture(Scale &scale, int64_t now)
     }
 }
 
+#endif
+#if CONFIG_PETFEEDER_HX_CAL
+struct Write {
+    Record record;
+    Action action;
+    WeightChannel::Window window;
+    const char *key;
+    esp_err_t result;
+};
+QueueHandle_t writes, results;
+bool pending = false;
+TaskHandle_t writer_handle;
+
+void writer(void *)
+{
+    Write job;
+    for (;;) {
+        if (!xQueueReceive(writes, &job, pdMS_TO_TICKS(500))) continue;
+        job.result = save(job.key, job.record);
+        // Only one outstanding job, including unread replies.
+        xQueueOverwrite(results, &job);
+    }
+}
+
+void report(Scale &scale, bool status)
+{
+    auto s = scale.weight.state(now_ms());
+    auto &r = scale.stats;
+    ESP_LOGI(tag, "%s %s raw=%ld filtered_raw=%.1f weight_g=%.2f raw_valid=%d weight_valid=%d stable=%d calibrated=%d sample_time_ms=%lld calibration_revision=%lu n=%u mSPS=%u timeout=%u fault=%u error=%u stack=%u writer_stack=%u",
+             status ? "STATUS" : "DATA", scale.key, long(s.raw_adc), s.filtered_raw,
+             double(s.weight_g), s.raw_valid, s.weight_valid, s.stable, s.calibrated,
+             (long long)s.sample_time_ms, (unsigned long)s.calibration_revision,
+             r.count, r.milli_sps(), r.timeouts, r.faults, unsigned(s.error),
+             unsigned(uxTaskGetStackHighWaterMark(nullptr)),
+             unsigned(uxTaskGetStackHighWaterMark(writer_handle)));
+    if (!status) {
+        r.clear_window();
+        return;
+    }
+    const auto &p = scale.weight.parameters();
+    auto w = scale.weight.window();
+    ESP_LOGI(tag, "PARAM %s state=%u tare_ready=%d zero=%ld counts_per_gram=%.9g samples=%u range=%ld..%ld pending=%d",
+             scale.key, unsigned(s.calibration), scale.weight.has_tare_reference(),
+             long(p.tare_offset), p.counts_per_gram, w.count, long(w.low), long(w.high), pending);
+}
+
+void execute(const Command &cmd, Scale &bowl, Scale &hopper)
+{
+    if (cmd.action == Action::Invalid) {
+        ESP_LOGW(tag, "REJECT invalid command; weight status or weight bowl|hopper status|tare|calibrate GRAMS|clear CONFIRM");
+        return;
+    }
+    auto &s = cmd.id == Channel::Bowl ? bowl : hopper;
+    if (cmd.action == Action::Both) {
+        report(hopper, true);
+        report(bowl, true);
+        return;
+    }
+    if (cmd.action == Action::Status) return report(s, true);
+    const auto now = now_ms();
+    auto state = s.weight.state(now);
+    auto window = s.weight.window();
+    auto reject = [&](const char *reason) {
+        ESP_LOGW(tag, "REJECT %s %s samples=%u range=%ld..%ld", s.key, reason,
+                 window.count, long(window.low), long(window.high));
+    };
+    if (pending) return reject("save busy");
+    if (state.calibration == CalibrationStatus::StorageError) return reject("NVS unavailable");
+    if (state.calibration_revision == UINT32_MAX) return reject("revision exhausted");
+    Record record;
+    record.data.channel = cmd.id;
+    record.revision = state.calibration_revision + 1;
+    if (cmd.action != Action::Clear) {
+        if (!state.raw_valid) return reject("missing, stale or invalid ADC");
+        if (window.count != filter_config.stable_window) return reject("incomplete window");
+        if (window.high - window.low > filter_config.capture_span_counts ||
+            (state.calibrated && !state.stable)) return reject("unstable");
+        if (cmd.action == Action::Tare) {
+            if (!s.weight.propose_tare(now, record.data)) return reject("invalid tare");
+        } else {
+            if (!valid_reference_mass(cmd.grams)) return reject("expected finite positive grams");
+            if (!s.weight.has_tare_reference()) return reject("manual tare required");
+            if (!s.weight.propose_calibration(cmd.grams, now, record.data))
+                return reject("insufficient ADC change or scale out of range");
+        }
+    }
+    record.crc = record.checksum();
+    if (!record.valid(cmd.id)) return reject("invalid record");
+    Write job{record, cmd.action, window, s.key, ESP_FAIL};
+    if (!xQueueSend(writes, &job, 0)) return reject("writer busy");
+    pending = true;
+}
+
+void service(Scale &bowl, Scale &hopper)
+{
+    Write job;
+    if (xQueueReceive(results, &job, 0)) {
+        pending = false;
+        auto &s = job.record.data.channel == Channel::Bowl ? bowl : hopper;
+        if (job.record.install(s.weight, s.id, job.result == ESP_OK, job.action == Action::Tare)) {
+            const auto &p = job.record.data;
+            ESP_LOGI(tag, "OK %s %s samples=%u range=%ld..%ld zero=%ld counts_per_gram=%.9g revision=%lu",
+                     s.key, job.action == Action::Tare ? "tare" :
+                     job.action == Action::Clear ? "clear" : "calibrate",
+                     job.window.count, long(job.window.low), long(job.window.high),
+                     long(p.tare_offset), p.counts_per_gram, (unsigned long)job.record.revision);
+        } else ESP_LOGE(tag, "FAIL %s NVS %s; RAM unchanged", s.key, esp_err_to_name(job.result));
+    }
+    // Secondary console mirrors TX only. Read its hardware RX without replacing
+    // the IDF logging backend or installing another interrupt driver.
+    static Line line;
+    uint8_t byte;
+    Command cmd;
+    for (unsigned i = 0; i < 64 && usb_serial_jtag_ll_read_rxfifo(&byte, 1); ++i) {
+        if (line.feed(byte, now_ms(), cmd)) {
+            execute(cmd, bowl, hopper);
+            break;
+        }
+    }
+}
+#endif
+
 void run(void *)
 {
     const auto nvs_init = nvs_flash_init();
     Scale bowl{Channel::Bowl, board::BOWL_HX711_SCK, board::BOWL_HX711_DOUT, "bowl"};
     Scale hopper{Channel::Hopper, board::HOPPER_HX711_SCK, board::HOPPER_HX711_DOUT, "hopper"};
+#if CONFIG_PETFEEDER_HX_CAL
+    vTaskDelay(pdMS_TO_TICKS(board::deploy_peripheral_settle_ms));
+#endif
     init(bowl, nvs_init);
     init(hopper, nvs_init);
 
+#if CONFIG_PETFEEDER_HX_CAL
+    auto last = now_ms();
+    for (;;) {
+        poll(hopper, now_ms());
+        poll(bowl, now_ms());
+        service(bowl, hopper);
+        auto now = now_ms();
+        system_state::publish_weight({bowl.snapshot(now), hopper.snapshot(now)});
+        if (now - last >= 1000) {
+            report(hopper, false);
+            report(bowl, false);
+            last = now;
+        }
+        vTaskDelay(1);
+    }
+#else
     constexpr TickType_t poll_ticks = (poll_interval_ms * configTICK_RATE_HZ + 999) / 1000;
     for (;;) {
         Request command;
@@ -215,11 +402,26 @@ void run(void *)
         const auto published_ms = now_ms();
         system_state::publish_weight({bowl.snapshot(published_ms), hopper.snapshot(published_ms)});
     }
+#endif
 }
 }
 
 esp_err_t start()
 {
+#if CONFIG_PETFEEDER_HX_CAL
+    static StaticQueue_t control[2];
+    static uint8_t buffers[2][sizeof(Write)];
+    static StaticTask_t tasks[2];
+    static StackType_t worker[4096 / sizeof(StackType_t)], sampler[6144 / sizeof(StackType_t)];
+    if (writes) return ESP_ERR_INVALID_STATE;
+    writes = xQueueCreateStatic(1, sizeof(Write), buffers[0], &control[0]);
+    results = xQueueCreateStatic(1, sizeof(Write), buffers[1], &control[1]);
+    if (!writes || !results) return ESP_ERR_NO_MEM;
+    writer_handle = xTaskCreateStatic(writer, "hx_nvs", sizeof(worker), nullptr, 2, worker, &tasks[0]);
+    if (!writer_handle) return ESP_ERR_NO_MEM;
+    return xTaskCreateStatic(run, "weighing", sizeof(sampler), nullptr, 3, sampler, &tasks[1])
+        ? ESP_OK : ESP_ERR_NO_MEM;
+#else
     if (requests) {
         return ESP_ERR_INVALID_STATE;
     }
@@ -237,8 +439,10 @@ esp_err_t start()
     state.bowl.error = state.hopper.error = WeightError::TaskUnavailable;
     system_state::publish_weight(state);
     return ESP_ERR_NO_MEM;
+#endif
 }
 
+#if !CONFIG_PETFEEDER_HX_CAL
 esp_err_t request(Channel channel, Operation operation, double reference_g)
 {
     if ((channel != Channel::Bowl && channel != Channel::Hopper) ||
@@ -253,4 +457,5 @@ esp_err_t request(Channel channel, Operation operation, double reference_g)
     const Request command{channel, operation, reference_g};
     return xQueueSend(requests, &command, 0) == pdTRUE ? ESP_OK : ESP_ERR_TIMEOUT;
 }
+#endif
 }

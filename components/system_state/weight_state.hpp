@@ -25,6 +25,7 @@ struct WeightChannelState {
     uint32_t calibration_revision = 0;
     WeightError error = WeightError::Disabled;
     CalibrationStatus calibration = CalibrationStatus::Missing;
+    double filtered_raw = 0;
 };
 
 struct WeightState {

@@ -20,8 +20,12 @@ public:
     int logical_height() const { return portrait() ? width : height; }
     void fill() { pixels_.fill(0xff); }
     void clear() { pixels_.fill(0); }
+#ifdef OLED_TEST_BOUNDS
+    bool check_layout = false;
+#endif
     void pixel(int x, int y);
     void line(int x, int y, int length);
+    void large(int x, int y, std::string_view text);
     void text(int x, int y, std::string_view text);
     // Two 16-byte pages, left-to-right columns, bit 0 is the top pixel.
     void draw_glyph_16x16(int x, int y, const std::array<uint8_t, 32> &glyph);

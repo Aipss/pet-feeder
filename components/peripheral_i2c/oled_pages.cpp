@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <ctime>
 #include "oled_pages.hpp"
 
 #include <cmath>
@@ -91,48 +93,117 @@ void render_dashboard(Screen &screen, Dashboard state)
 }
 
 namespace {
-DashboardColumn::Value field(float value, bool valid, char unit, std::size_t max_chars)
+DashboardColumn::Value field(float value, bool valid, char unit)
 {
-    DashboardColumn::Value text{};
-    if (valid && std::isfinite(value)) {
-        const int size = std::snprintf(text.data(), text.size(), "%.1f%c", static_cast<double>(value), unit);
-        if (size > 0 && static_cast<std::size_t>(size) <= max_chars) return text;
-        text = {};
+    DashboardColumn::Value out{};
+    const bool temp = unit == 'C';
+    if (!valid || !std::isfinite(value) ||
+        (temp && (value < -99.9f || value > 999.9f)) ||
+        (unit == '%' && (value < 0 || value > 100)) ||
+        (unit == 'g' && (value < -9999 || value > 99999))) {
+        const char *missing = temp ? "--.-C" : unit == '%' ? "--%" : "---g";
+        std::copy_n(missing, std::char_traits<char>::length(missing), out.begin());
+        return out;
     }
-    std::snprintf(text.data(), text.size(), "--.-%c", unit);
-    return text;
+    int n = static_cast<int>(std::round(value * (temp ? 10 : 1)));
+    const bool negative = n < 0;
+    if (negative) n = -n;
+    int i = 0;
+    out[i++] = unit;
+    if (temp) {
+        out[i++] = '0' + n % 10;
+        out[i++] = '.';
+        n /= 10;
+    }
+    do {
+        out[i++] = '0' + n % 10;
+        n /= 10;
+    } while (n && i < 6);
+    if (negative && i < 6) out[i++] = '-';
+    std::reverse(out.begin(), out.begin() + i);
+    return out;
 }
 
 DashboardColumn column(const system_state::WeightChannelState &weight,
                        const system_state::EnvironmentState &environment)
 {
-    return {field(weight.weight_g, weight.raw_valid && weight.calibrated && weight.weight_valid, 'g', 10),
-            field(environment.temperature_c, environment.valid, 'C', 9),
-            field(environment.humidity_rh, environment.valid, '%', 10)};
+    return {field(weight.weight_g, weight.raw_valid && weight.calibrated && weight.weight_valid, 'g'),
+            field(environment.temperature_c, environment.valid, 'C'),
+            field(environment.humidity_rh, environment.valid, '%')};
 }
 
 void draw_column(Screen &screen, int x, std::u32string_view title, const DashboardColumn &values)
 {
     chinese(screen, x + 15, 0, title);
-    screen.text(x + 1, 18, values.weight.data());
-    const std::string_view temperature(values.temperature.data());
-    screen.text(x + 1, 29, temperature.substr(0, temperature.size() - 1));
-    const int degree = x + 1 + 6 * static_cast<int>(temperature.size() - 1);
-    screen.line(degree + 1, 29, 2);
-    screen.line(degree + 1, 31, 2);
-    screen.pixel(degree, 30);
-    screen.pixel(degree + 3, 30);
-    screen.text(degree + 5, 29, "C");
-    screen.text(x + 1, 41, values.humidity.data());
+    std::string_view mass(values.weight.data());
+    mass.remove_suffix(1);
+    const int width = 11 * static_cast<int>(mass.size()) - 1;
+    const int start = x + (63 - width - 7) / 2;
+    screen.large(start, 17, mass);
+    screen.text(start + width + 2, 24, "g");
+    screen.text(x + 6, 32, "TEMP");
+    screen.text(x + 44, 32, "RH");
+    std::string_view t(values.temperature.data());
+    t.remove_suffix(1);
+    int pos = x + (36 - (6 * static_cast<int>(t.size()) + 6)) / 2;
+    for (char c : t) {
+        if (c == '.') {
+            screen.line(pos, 45, 2);
+            screen.line(pos, 46, 2);
+            pos += 3;
+        } else {
+            screen.text(pos, 40, {&c, 1});
+            pos += 6;
+        }
+    }
+    screen.line(pos, 40, 3);
+    screen.pixel(pos, 41);
+    screen.pixel(pos + 2, 41);
+    screen.line(pos, 42, 3);
+    screen.text(pos + 4, 40, "C");
+    const std::string_view rh(values.humidity.data());
+    screen.text(x + 50 - 3 * static_cast<int>(rh.size()), 40, rh);
 }
+
+// Hand-drawn 7x7 上、下、次. Each row uses bits 6..0.
+void event(Screen &s, int y, bool previous, const char *value)
+{
+    static constexpr uint8_t rows[][7] = {
+        {8,8,15,8,8,8,127}, {127,8,12,10,9,8,8}, {72,40,15,20,36,74,17}
+    };
+    for (int i = 0; i < 2; ++i)
+        for (int r = 0; r < 7; ++r)
+            for (int c = 0; c < 7; ++c)
+                if (rows[i ? 2 : previous ? 0 : 1][r] & (64 >> c))
+                    s.pixel(50 + 8*i + c, y + r);
+    s.text(66, y, ":");
+    s.text(71, y, value);
+}
+}
+
+void set_clock(DualDashboard &page, const time_service::TimeState &time, int offset_minutes)
+{
+    page.clock = {"--:--"};
+    page.date = {"--/--/--"};
+    if (!time.utc_valid || time.phase != time_service::Phase::Synced ||
+        time.utc_seconds < 0 || time.utc_seconds > 4102444799LL) return;
+    const time_t local = time.utc_seconds + 60LL * offset_minutes;
+    std::tm parts{};
+    if (!gmtime_r(&local, &parts)) return;
+    auto two = [](char *p, int n) { p[0] = '0' + n / 10; p[1] = '0' + n % 10; };
+    two(page.clock.data(), parts.tm_hour);
+    two(page.clock.data()+3, parts.tm_min);
+    two(page.date.data(), parts.tm_year % 100);
+    two(page.date.data()+3, parts.tm_mon+1);
+    two(page.date.data()+6, parts.tm_mday);
 }
 
 DualDashboard dual_dashboard(const system_state::WeightState &weight,
                              const system_state::EnvironmentPairState &environment,
-                             bool vision, bool network, bool feeding_ready)
+                             const system_state::VisionSnapshot &vision, char network, bool feeding_ready)
 {
     return {column(weight.hopper, environment.tank), column(weight.bowl, environment.room),
-            vision, network, feeding_ready};
+            vision.vision.valid ? '+' : vision.vision.has_frame ? '-' : '?', network, feeding_ready};
 }
 
 void render_dual_dashboard(Screen &screen, const DualDashboard &state)
@@ -141,11 +212,15 @@ void render_dual_dashboard(Screen &screen, const DualDashboard &state)
     screen.clear();
     draw_column(screen, 0, U"粮仓", state.hopper);
     draw_column(screen, 64, U"猫碗", state.bowl);
-    for (int y = 0; y < 52; ++y) screen.pixel(63, y);
-    screen.line(0, 52, 128);
-    screen.text(1, 55, state.vision ? "V:OK" : "V:ERR");
-    screen.text(40, 55, state.network ? "N:ON" : "N:OFF");
-    screen.text(83, 55, state.feeding_ready ? "F:READY" : "F:LOCK");
+    for (int y = 0; y < 48; ++y) screen.pixel(63, y);
+    screen.line(0, 48, 128);
+    screen.text(9, 49, state.clock.data());
+    screen.text(0, 57, state.date.data());
+    event(screen, 49, true, state.last.data());
+    event(screen, 57, false, state.next.data());
+    const char status[] = {'V', state.vision, ' ', 'N', state.network, 0};
+    screen.text(95, 49, status);
+    screen.text(92, 57, state.feeding_ready ? "F:OPEN" : "F:LOCK");
 }
 
 void render_pattern(Screen &screen, Pattern pattern, Rotation rotation)

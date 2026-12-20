@@ -170,7 +170,7 @@ constexpr ResourceError validate_gpio(PinMap map, Features features, bool is_car
         {map.oled_scl, i2c_active, display_test && is_carrier_v14},
         {map.environment_rx, uart_active || deploy_probe, deploy_probe},
         {map.hopper_rx, uart_active || deploy_probe, deploy_probe},
-        {map.hopper_dt, features.hx711}, {map.hopper_sck, features.hx711},
+        {map.hopper_dt, features.hx711, deploy_probe && map.hopper_dt == 40}, {map.hopper_sck, features.hx711},
         {map.bowl_dt, features.hx711}, {map.bowl_sck, features.hx711},
         {map.servo_pwm, features.servo}, {map.servo_en, features.servo && is_carrier_v14},
         {map.battery_a.gpio, features.battery_a}, {map.battery_b.gpio, features.battery_b},
@@ -207,6 +207,13 @@ static_assert(validate_gpio(pins, {true}, true, true) == ResourceError::None);
 #endif
 #endif
 
+#if CONFIG_PETFEEDER_HX_RAW
+#if !CONFIG_PETFEEDER_BOARD_DEPLOY || !CONFIG_PETFEEDER_UART_ENVIRONMENT || !CONFIG_PETFEEDER_SSD1309 || CONFIG_PETFEEDER_NETWORK || CONFIG_PETFEEDER_TIME_SERVICE || CONFIG_PETFEEDER_ONENET
+#error "H04-A requires offline Deploy dashboard"
+#endif
+static_assert(pins.hopper_dt == 40 && pins.hopper_sck == 21 && pins.bowl_dt == 47 && pins.bowl_sck == 14);
+static_assert(validate_gpio(pins, {true,false,true}, true,true,true) == ResourceError::None);
+#endif
 static_assert(deploy.servo_en == 1 && deploy.servo_pwm == 2 &&
               !valid_adc(deploy.battery_a) && !valid_adc(deploy.battery_b));
 static_assert(validate_gpio(deploy, {true}, true, true, true) == ResourceError::None);

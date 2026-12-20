@@ -1,3 +1,7 @@
+#include "calibration_record.hpp"
+#include "weight_input.hpp"
+#include <string>
+#include "raw.hpp"
 #include "board.hpp"
 #include "protocol.hpp"
 #include "weight_channel.hpp"
@@ -222,9 +226,110 @@ void test_storage_and_channels()
 
 }
 
+void test_deployment()
+{
+    WeightChannel hopper(Channel::Hopper), bowl(Channel::Bowl);
+    auto exercise = [](WeightChannel &ch, Channel id, int zero, int load, double scale) {
+        int64_t t = 0;
+        Record blob;
+        fill(ch, t, zero);
+        assert(!ch.propose_calibration(40, t, blob.data));
+        assert(ch.propose_tare(t, blob.data));
+        blob.revision = 1;
+        blob.crc = blob.checksum();
+        assert(blob.install(ch, id, true, true));
+        fill(ch, t, load);
+        assert(ch.propose_calibration(40, t, blob.data));
+        blob.revision++;
+        blob.crc = blob.checksum();
+        assert(!blob.install(ch, id, false, false));
+        assert(!ch.state(t).calibrated && ch.state(t).calibration_revision == 1);
+        assert(blob.install(ch, id, true, false));
+        fill(ch, t, load);
+        assert(ch.state(t).filtered_raw == load && ch.state(t).weight_g == 40.0f);
+        assert(std::abs(ch.parameters().counts_per_gram - scale) < 1e-6);
+        WeightChannel reboot(id);
+        assert(blob.install(reboot, id, true, false));
+        assert(!reboot.has_tare_reference() && reboot.state(t).calibration_revision == 2);
+        fill(reboot, t, load);
+        assert(reboot.state(t).weight_g == 40.0f && reboot.state(t).stable);
+        assert(!blob.valid(id == Channel::Bowl ? Channel::Hopper : Channel::Bowl));
+        auto bad = blob;
+        bad.version++;
+        bad.crc = bad.checksum();
+        assert(!bad.valid(id));
+        bad = blob;
+        bad.data.tare_offset++;
+        assert(!bad.valid(id));
+        bad = blob;
+        bad.data.counts_per_gram = NAN;
+        bad.crc = bad.checksum();
+        assert(!bad.valid(id));
+        fill(ch, t, zero, 1);
+        assert(!ch.propose_tare(t, bad.data));
+        assert(ch.state(t).weight_valid && !ch.state(t).stable);
+        assert(!ch.state(t + weight_stale_ms).weight_valid);
+    };
+    exercise(hopper, Channel::Hopper, 424044, 439142, 377.45);
+    exercise(bowl, Channel::Bowl, -552848, -536730, 402.95);
+    Record cleared;
+    cleared.data.channel = Channel::Hopper;
+    cleared.revision = 3;
+    cleared.crc = cleared.checksum();
+    for (int step = 1; step <= 5; ++step) {
+        int calls = 0;
+        int err = save_verified(cleared, -4,
+            [&] { ++calls; return step == 1 ? -1 : 0; },
+            [&] { ++calls; return step == 2 ? -2 : 0; },
+            [&](Record &out, size_t &size) {
+                ++calls;
+                out = cleared;
+                if (step == 4) --size;
+                if (step == 5) ++out.revision;
+                return step == 3 ? -3 : 0;
+            });
+        assert(err != 0 && calls == (step < 3 ? step : 3));
+        assert(!cleared.install(hopper, Channel::Hopper, err == 0, false));
+        assert(hopper.state(0).calibrated && hopper.state(0).calibration_revision == 2);
+    }
+    assert(!cleared.install(hopper, Channel::Hopper, false, false));
+    assert(hopper.state(0).calibrated);
+    assert(cleared.install(hopper, Channel::Hopper, true, false));
+    assert(!hopper.state(0).calibrated && bowl.state(0).calibrated);
+    assert(hopper.state(0).calibration_revision == 3);
+    assert(Command::parse("weight bowl clear").action == Action::Invalid);
+    assert(Command::parse("weight bowl clear CONFIRM").action == Action::Clear);
+    assert(Command::parse("weight status").action == Action::Both);
+    assert(Command::parse("weight hopper tare").id == Channel::Hopper);
+    assert(Command::parse("weight hopper calibrate 200").grams == 200);
+    assert(Command::parse("weight bowl calibrate 40x").action == Action::Invalid);
+    assert(Command::parse("feed").action == Action::Invalid);
+    Line input;
+    Command cmd;
+    for (int n = 0; n < 90; ++n) assert(!input.feed('x', 0, cmd));
+    assert(input.feed('\n', 0, cmd) && cmd.action == Action::Invalid);
+    for (char c : std::string("weight bowl tare")) assert(!input.feed(c, 0, cmd));
+    assert(input.feed('\r', 3001, cmd) && cmd.action == Action::Invalid);
+    assert(!input.feed('\n', 3001, cmd));
+}
+
 int main()
 {
     test_protocol();
+    test_deployment();
+    RawStats tank, bowl;
+    tank.update(ReadResult::Waiting, 0, 1);
+    bowl.update(ReadResult::Sample, -12, 100);
+    tank.update(ReadResult::Timeout, 0, 500000);
+    bowl.update(ReadResult::Sample, 15, 50100);
+    assert(!tank.valid && tank.timeouts == 1 && bowl.milli_sps() == 20000);
+    assert(bowl.low == -12 && bowl.high == 15 && bowl.count == 2);
+    tank.update(ReadResult::Sample, 42, 600000);
+    tank.update(ReadResult::ProtocolError, 0, 700000);
+    tank.update(ReadResult::Sample, adc_max, 800000);
+    assert(!tank.valid && tank.faults == 2 && bowl.valid);
+    tank.update(ReadResult::Sample, -1, 900000);
+    assert(tank.valid && tank.interval == 0 && tank.raw == -1);
     test_calibration();
     test_filter();
     test_storage_and_channels();

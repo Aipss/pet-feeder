@@ -45,7 +45,11 @@ esp_err_t Hx711::init(int64_t now_ms)
     gpio_config_t input{};
     input.pin_bit_mask = 1ULL << dout_;
     input.mode = GPIO_MODE_INPUT;
+#if CONFIG_PETFEEDER_HX_RAW
+    input.pull_down_en = GPIO_PULLDOWN_ENABLE;
+#else
     input.pull_up_en = GPIO_PULLUP_ENABLE;
+#endif
     auto result = gpio_config(&input);
     if (result != ESP_OK) {
         return result;
@@ -67,12 +71,14 @@ esp_err_t Hx711::init(int64_t now_ms)
 
 void IRAM_ATTR Hx711::reset(int64_t now_ms)
 {
+#if !CONFIG_PETFEEDER_HX_RAW
     // Deliberate power-down pulse, followed by a return to conversion mode.
     portENTER_CRITICAL(&pulse_lock_);
     gpio_ll_set_level(&GPIO, sck_, 1);
     esp_rom_delay_us(80);
     gpio_ll_set_level(&GPIO, sck_, 0);
     portEXIT_CRITICAL(&pulse_lock_);
+#endif
     settle_until_ms_ = now_ms + settling_ms;
     wait_since_ms_ = settle_until_ms_;
     needs_mode_selection_ = true;

@@ -127,6 +127,7 @@ void WeightChannel::sample(int32_t adc, int64_t now_ms)
                                    : filtered_ + config_.smoothing_alpha * (median - filtered_);
 
     state_.raw_adc = adc;
+    state_.filtered_raw = filtered_;
     state_.sample_time_ms = now_ms;
     state_.raw_valid = true;
     state_.consecutive_errors = 0;
@@ -161,6 +162,13 @@ system_state::WeightChannelState WeightChannel::state(int64_t now_ms) const
     auto copy = state_;
     system_state::expire_weight_sample(copy, now_ms);
     return copy;
+}
+
+WeightChannel::Window WeightChannel::window() const
+{
+    if (!window_count_) return {};
+    auto bounds = std::minmax_element(capture_.begin(), capture_.begin() + window_count_);
+    return {window_count_, *bounds.first, *bounds.second};
 }
 
 bool WeightChannel::stable_capture(int64_t now_ms, int32_t &mean) const

@@ -252,12 +252,15 @@ DualDashboard read_dashboard(bool)
     const auto cloud = system_state::read_cloud();
     const auto feeding = system_state::read_feeding();
     const auto servo = system_state::read_servo();
-    return dual_dashboard(system_state::read_weight(), system_state::read_environment_pair(),
-                          system_state::read_vision().vision.valid,
-                          net.ip_valid && (!cloud.enabled || cloud.phase == onenet::Phase::Online),
-                          feeding.enabled && feeding.hardware_confirmed && feeding.manual_allowed &&
+    const char link = !net.enabled ? '-' : !net.ip_valid ? '?' :
+        (!cloud.enabled || cloud.phase == onenet::Phase::Online) ? '+' : '?';
+    auto page = dual_dashboard(system_state::read_weight(), system_state::read_environment_pair(),
+                          system_state::read_vision(), link,
+                          feeding.enabled && feeding.hardware_confirmed && (feeding.manual_allowed || feeding.auto_allowed) &&
                           !feeding.fault_locked && servo.enabled && servo.armed && servo.configured &&
                           servo.fault == servo::Fault::None);
+    set_clock(page, system_state::read_time(), CONFIG_PETFEEDER_DISPLAY_UTC_MINUTES);
+    return page;
 }
 #else
 Dashboard read_dashboard(bool recovered)
@@ -481,7 +484,13 @@ void run(void *)
 esp_err_t start()
 {
     // Called once from app_main after the other owner tasks have been started.
-    if (xTaskCreate(run, "environment", 4096, nullptr, 2, nullptr) == pdPASS) {
+#if CONFIG_PETFEEDER_BOARD_DEPLOY && CONFIG_PETFEEDER_UART_ENVIRONMENT && CONFIG_PETFEEDER_SSD1309
+    // H03-C on hardware left only 188 bytes of the 4096-byte stack unused.
+    constexpr unsigned stack_bytes = 5120;
+#else
+    constexpr unsigned stack_bytes = 4096;
+#endif
+    if (xTaskCreate(run, "environment", stack_bytes, nullptr, 2, nullptr) == pdPASS) {
         return ESP_OK;
     }
 #if CONFIG_PETFEEDER_SHT40

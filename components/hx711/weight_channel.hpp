@@ -43,6 +43,10 @@ public:
     system_state::WeightChannelState state(int64_t now_ms) const;
     bool propose_tare(int64_t now_ms, Calibration &result) const;
     bool propose_calibration(double grams, int64_t now_ms, Calibration &result) const;
+    struct Window { unsigned count; int32_t low, high; };
+    Window window() const;
+    const Calibration &parameters() const { return calibration_; }
+    void set_revision(uint32_t revision) { state_.calibration_revision = revision; }
     bool has_tare_reference() const { return has_tare_reference_; }
 
 private:

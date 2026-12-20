@@ -119,3 +119,6 @@ target_compile_features(uart_environment_test PRIVATE cxx_std_17)
 target_compile_options(uart_environment_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME native_uart_environment COMMAND uart_environment_test)
 set_tests_properties(native_uart_environment PROPERTIES TIMEOUT 15)
+
+target_compile_definitions(ssd1309_test PRIVATE OLED_TEST_BOUNDS)
+add_test(NAME deploy_dashboard COMMAND ssd1309_test --dashboard)

@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "screen.hpp"
 
 #include <algorithm>
@@ -102,6 +103,10 @@ void format_weight(HomeLine &line, const char *label, const system_state::Weight
 
 void Screen::pixel(int x, int y)
 {
+#ifdef OLED_TEST_BOUNDS
+    if (check_layout && (x < 0 || y < 0 || x >= 128 || y >= 64 ||
+        (pixels_[(y / 8) * width + x] & (1U << (y % 8))))) std::abort();
+#endif
     if (x < 0 || y < 0 || x >= logical_width() || y >= logical_height()) return;
     int col = x;
     int row = y;
@@ -119,6 +124,17 @@ void Screen::line(int x, int y, int length)
     const auto end = std::min<int64_t>(logical_width(), int64_t{x} + length);
     for (int col = std::max(0, x); col < end; ++col) {
         pixel(col, y);
+    }
+}
+
+void Screen::large(int x, int y, std::string_view text)
+{
+    for (char c : text) {
+        const auto columns = glyph(c);
+        for (int i = 0; i < 10; ++i)
+            for (int j = 0; j < 14; ++j)
+                if (columns[i / 2] & (1 << (j / 2))) pixel(x + i, y + j);
+        x += 11;
     }
 }
 
