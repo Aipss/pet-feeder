@@ -96,7 +96,7 @@ def schedule(stop,store):
             print('Scheduler error, check local database',flush=True)
         stop.wait(.5)
 
-if __name__=='__main__':
+def main(argv=None):
     a=argparse.ArgumentParser()
     a.add_argument('--mode',required=True,choices=['REPLAY','MOCK','LIVE'])
     a.add_argument('--host',default='127.0.0.1')
@@ -107,7 +107,7 @@ if __name__=='__main__':
     a.add_argument('--prompt',action='store_true')
     a.add_argument('--d01-weights',action='store_true')
     a.add_argument('--d01-host',metavar='TRUSTED_SIM_DIR')
-    p=a.parse_args()
+    p=a.parse_args(argv)
     if p.d01_weights and p.mode!='REPLAY' or p.d01_host and p.mode=='LIVE':
         a.error('D01 history requires REPLAY, host requires REPLAY or MOCK')
     if p.prompt:
@@ -132,3 +132,6 @@ if __name__=='__main__':
         finally:
             stop.set()
             thread.join(6)
+
+if __name__=='__main__':
+    main()

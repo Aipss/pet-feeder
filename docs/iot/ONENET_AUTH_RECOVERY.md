@@ -15,3 +15,7 @@
 4. 演示可直接运行 `python3 -m backend.server --mode LIVE --prompt`（Windows 用 py -3），本地 GET /api/status 验证 source=LIVE、reported_at 与 valid。停止后配置丢弃。使用预先注入的服务端进程环境 ONENET_PRODUCT_ID、ONENET_DEVICE_NAME、ONENET_AUTHORIZATION 时省略 --prompt。模板 .env.example 仅列变量名，不自动读取磁盘。禁止放入前端、Git、ZIP、日志或截图。授权到期需重新签发并重启。
 
 [设备属性最新数据查询](https://open.iot.10086.cn/doc/aiot/fuse/detail/1421) · [官方错误码](https://open.iot.10086.cn/doc/aiot/fuse/detail/1469)。平台文档没有说明本次设备的具体授权是否开通，仍需受权用户验证。
+
+## 一次输入并在成功后启动
+
+在 tools/iot 执行 `python3 -B -m backend.check --prompt --serve`。隐藏输入一次，检查时只发一次 GET，打印可识别的属性名、上报时间与 stale，不输出属性值或设备标识。检查失败直接退出。成功则同一进程沿用授权，仅在 127.0.0.1:8765 提供 LIVE，采用内存数据库以免启动已有计划，退出即丢弃临时计划与审计。仅收到状态查询时按短期缓存策略查询，无后台云轮询。Ctrl+C 结束。只做检查可省略 --serve。
