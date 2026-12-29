@@ -52,11 +52,12 @@ class Reference:
         self.q=[]
         self.slot=0
         self.recent=None
-    def apply(self,r):
+    def apply(self,r,installed_proxy=None):
         if r['failure']: self.__init__()
         p=self.last
         now,t,s,g=r['evaluated_ms'],r['captured_ms'],r['bowl_sample_ms'],r['bowl_weight_g']
         net=0<=r['confirmed_at']<=now<r['confirmed_at']+1500000 and r['bowl_calibration_rev']==12 and r['hopper_rev']==7 and r['bowl_calibrated'] and r['hopper_calibrated']
+        if installed_proxy is not None:net=installed_proxy
         def bad(k):
             self.q=[]
             return (0,k,0,k,None)
@@ -98,13 +99,13 @@ class Reference:
         if drop is None:return a,0,0,16,None
         return a,0,2 if drop>=2 else 1,0,drop
 
-def readlog(path):
+def readlog(path,stream=None):
     stats=collections.Counter()
     frames=[]; d1=[];legacy=[]
     prior=None; segment=0; last_d=None;ds=0
     seen=set(); broken=False
-    if path.stat().st_size>256*1024**2:raise ValueError('文件超过 256 MiB，请按完整会话分段')
-    with path.open('rb') as f:
+    if stream is None and path.stat().st_size>256*1024**2:raise ValueError('文件超过 256 MiB，请按完整会话分段')
+    with (stream if stream is not None else path.open('rb')) as f:
         for i,raw in enumerate(f,1):
             if len(raw)>4096 or not raw.endswith(b'\n'):
                 stats['truncated_or_oversize']+=1
