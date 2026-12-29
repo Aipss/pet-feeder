@@ -1,5 +1,7 @@
 # 项目动态状态
 
+**2026-12-30 · [ACT06-PREP 统一交付](act06/DELIVERY.md)**　选用 act06-add02 接口与 act06-prep 恢复包。C04 CORE/FULL、C05 CORE 均为离线未批准构建，SENSE-IOT 保持未注册。射频校准可能在启动后更新 phy 数据，保留当前 NVS。真实运动 HOLD。
+
 **2026-12-30 · [ACT06-PREP ADDENDUM-02](act06/ADDENDUM_02.md)**　事务结果、独立 STOP、非阻塞查询、复位账本与 D 线原控制器模拟联调通过。W1 同步目录待到位，已用相同摘要的正式上传包复核。W3 恢复回归 31/31。真实后端锁定，不占用 COM17。
 
 **2026-12-30 · [ACT06-PREP](act06/ACT06_PREP_RESULT.md)**　W1 正式实现已核实，ACT04 与 SENSE 双向恢复、当前 NVS 保护、审核状态和 D 线模拟接口离线通过。SENSE-IOT 未注册。仅恢复与预检准备就绪，Windows 与实板未验证，运动拒绝签发。等待总控安排 W3，COM17 仍归 D。
