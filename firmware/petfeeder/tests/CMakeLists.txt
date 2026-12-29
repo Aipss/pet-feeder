@@ -191,3 +191,13 @@ target_compile_definitions(sense_iot_test PRIVATE CONFIG_PETFEEDER_SENSE_IOT=1)
 target_compile_options(sense_iot_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME native_sense_iot COMMAND sense_iot_test)
 set_tests_properties(native_sense_iot PROPERTIES TIMEOUT 15)
+
+add_executable(int01b_test int01b_test.cpp ../components/hx711/weight_channel.cpp
+    ../components/onenet/protocol.cpp ../components/behavior_core/behavior.cpp)
+target_include_directories(int01b_test PRIVATE ../components/hx711 ../components/system_state
+    ../components/behavior_core ../../../tools/vis03)
+target_link_libraries(int01b_test PRIVATE vision_core onenet_cjson)
+target_compile_definitions(int01b_test PRIVATE CONFIG_PETFEEDER_SENSE_IOT=1 VIS04_STANDALONE=1)
+target_compile_options(int01b_test PRIVATE -UNDEBUG -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME native_int01b COMMAND int01b_test)
+set_tests_properties(native_int01b PROPERTIES TIMEOUT 15)
