@@ -1,5 +1,7 @@
 # 项目动态状态
 
+**2026-12-30 · [ACT06-PREP ADDENDUM-02](act06/ADDENDUM_02.md)**　事务结果、独立 STOP、非阻塞查询、复位账本与 D 线原控制器模拟联调通过。W1 同步目录待到位，已用相同摘要的正式上传包复核。W3 恢复回归 31/31。真实后端锁定，不占用 COM17。
+
 **2026-12-30 · [ACT06-PREP](act06/ACT06_PREP_RESULT.md)**　W1 正式实现已核实，ACT04 与 SENSE 双向恢复、当前 NVS 保护、审核状态和 D 线模拟接口离线通过。SENSE-IOT 未注册。仅恢复与预检准备就绪，Windows 与实板未验证，运动拒绝签发。等待总控安排 W3，COM17 仍归 D。
 
 **2026-12-29 · Task A ACT05-R1 · READY_FOR_WINDOWS_PRECHECK**　[原板审核](act05.md) · [现场手册](../tools/act05/README.md)。恢复 PCB_B_TPS5430。使用原 ACT04 镜像，B 拔离执行 preflight，返回 review-request.zip。电气未通过，真实运动 HOLD，未签发许可。

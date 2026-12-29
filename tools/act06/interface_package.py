@@ -7,7 +7,8 @@ import tempfile
 from package import HERE,save,sums,zip_dir
 
 files=['ACTUATOR_INTERFACE.md','actuator_port.hpp','actuator_adapter.hpp','example.cpp',
-       'test_actuator.cpp','test_controllers.cpp','run.sh']
+       'test_actuator.cpp','test_controllers.cpp','run.sh','transactions.hpp','test_transactions.cpp',
+       'TRANSACTION_SEMANTICS.md','RESULT_MAPPING.md','RESET_RECOVERY.md']
 if __name__=='__main__':
     checkout=Path(sys.argv[1]).resolve()
     destination=Path(sys.argv[2]).resolve()

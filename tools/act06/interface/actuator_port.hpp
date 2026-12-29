@@ -10,7 +10,7 @@ enum class Action { NEUTRAL_CANDIDATE, FORWARD, REVERSE, STOP, QUERY,
                     FixtureClosed, FixturePartial, FixtureOpen };
 enum class Source { Operator, Dispense, Test };
 enum class Result { ACCEPTED, REJECTED, BUSY, INVALID, DISABLED, NOT_AUTHORIZED,
-                    FAULT_LATCHED, CALIBRATION_REQUIRED, REVIEW_REQUIRED, TIMEOUT };
+                    FAULT_LATCHED, CALIBRATION_REQUIRED, REVIEW_REQUIRED, TIMEOUT, CONFLICT, STALE_SESSION, EXPIRED, EXHAUSTED };
 enum class Event { Accepted, EnableRequested, PwmStart, PwmEnd, DisableRequested,
                    DigitalLow, Finished, Fault, Stop, Timeout, PhysicalStart, PhysicalEnd };
 enum class Fault { None, Timeout, Disconnect, Clock };
@@ -20,17 +20,22 @@ struct Request {
     uint32_t duration_ms{};
     Source source{Source::Operator};
     int64_t requested_at_ms{};
-    uint64_t session_id{}, correlation_id{};
+    uint64_t session_id{}, correlation_id{}, boot_id{};
+    uint32_t ticket{};
 };
 struct Trace {
     Event event;
     int64_t ms;
     uint64_t session_id, request_id, correlation_id;
+    Mode backend;
+    uint64_t event_seq, boot_id;
+    uint32_t ticket;
 };
 // Separately sourced observations. Never synthesized from the command clock.
 struct PhysicalObservation {
     uint64_t session_id, request_id, evidence_id;
     int64_t start_ms, end_ms;
+    Mode backend{Mode::SIMULATION};
 };
 struct State {
     Mode mode{Mode::REAL_LOCKED};
@@ -43,20 +48,36 @@ struct State {
     std::optional<bool> gpio1_commanded, gpio1_readback;
     std::optional<double> actual_rail_voltage;
     std::optional<int64_t> physical_start_ms, physical_end_ms;
-    bool motion_estimated_complete{}, physical_position_verified{};
+    bool motion_estimated_complete{}, physical_position_verified{}, rail_voltage_valid{};
+    std::optional<bool> physical_motion_observed;
     uint64_t session_id{}, last_id{}, physical_evidence_id{};
     uint32_t candidate_us{};
 };
 
 // Host-only model. No implementation of a real enable or authorization path.
 class Port {
+    friend class Transactions;
+    void reset_model(bool inhibit) {
+        const auto mode=s.mode;
+        s=State{};
+        s.mode=mode;
+        active={};
+        pwm=false;
+        clock_ms=0;
+        if (inhibit) {
+            s.review_required=s.fault=s.hard_fault=true;
+            s.fault_reason=Fault::Disconnect;
+            phase(Phase::Fault,Result::FAULT_LATCHED);
+        }
+    }
     State s;
     Request active{};
     std::vector<Trace> log;
     int64_t clock_ms{};
     bool pwm{};
     void emit(Event e, int64_t t) {
-        log.push_back({e,t,active.session_id,active.request_id,active.correlation_id});
+        log.push_back({e,t,active.session_id,active.request_id,active.correlation_id,s.mode,log.size()+1,
+                       active.boot_id,active.ticket});
     }
     void phase(Phase p, Result why) {
         s.phase=p;
@@ -70,9 +91,14 @@ class Port {
         s.power_enable_requested=false;
         s.gpio1_commanded=false;
         emit(Event::DisableRequested,now);
-        s.gpio1_readback=false;
-        s.digital_low_confirmed=true;
-        emit(Event::DigitalLow,now);
+        if (fault==Fault::Disconnect) {
+            s.gpio1_readback.reset();
+            s.digital_low_confirmed=false;
+        } else {
+            s.gpio1_readback=false;
+            s.digital_low_confirmed=true;
+            emit(Event::DigitalLow,now);
+        }
         s.review_required=true;
         s.motion_estimated_complete=!stopped && fault==Fault::None;
         if (fault!=Fault::None) {
@@ -109,9 +135,10 @@ public:
         return true;
     }
     bool record_observation(PhysicalObservation o) {
-        if (!s.action_used || !s.review_required || s.physical_evidence_id ||
+        if (s.mode!=Mode::SIMULATION || o.backend!=s.mode || !s.action_used || !s.review_required || s.physical_evidence_id ||
             o.session_id!=active.session_id || o.request_id!=active.request_id ||
             !o.evidence_id || o.start_ms<0 || o.end_ms<o.start_ms) return false;
+        s.physical_motion_observed=true;
         s.physical_evidence_id=o.evidence_id;
         s.physical_start_ms=o.start_ms;
         s.physical_end_ms=o.end_ms;
@@ -151,6 +178,7 @@ public:
         active=q;
         clock_ms=q.requested_at_ms;
         s.last_id=q.request_id;
+        s.physical_motion_observed.reset();
         s.physical_start_ms.reset();
         s.physical_end_ms.reset();
         s.physical_evidence_id=0;

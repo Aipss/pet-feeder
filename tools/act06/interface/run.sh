@@ -2,9 +2,9 @@
 set -eu
 cd "$(dirname "$0")"
 out=$(mktemp -d)
-trap 'rm -f "$out/example" "$out/test_actuator" "$out/test_controllers"; rmdir "$out"' EXIT
+trap 'rm -f "$out/example" "$out/test_actuator" "$out/test_transactions" "$out/test_controllers"; rmdir "$out"' EXIT
 cc=("${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -pedantic)
-for src in example test_actuator; do
+for src in example test_actuator test_transactions; do
     "${cc[@]}" "$src.cpp" -o "$out/$src"
     timeout 10 "$out/$src"
 done
