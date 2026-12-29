@@ -1,0 +1,12 @@
+--- a/tools/iot/miniprogram/pages/home.js
++++ b/tools/iot/miniprogram/pages/home.js
+@@ -24,7 +24,8 @@
+   const names={vision_valid:'视觉数据',pet_present:'宠物在场',hopper_weight_valid:'粮仓称重',
+     bowl_weight_valid:'猫碗称重',environment_valid:'环境监测',fault_active:'故障状态'}
+   const properties=live?Object.keys(names).filter(k=>Object.prototype.hasOwnProperty.call(flags,k)).map(k=>{
+-    const v=flags[k],old=stale(k),stamp=(s.reported_at||{})[k]
++    const v=flags[k],stamp=(s.reported_at||{})[k]
++    const old=stale(k)||(k==='pet_present'&&v!=null&&value(k)==null)
+     const label=v==null?'未知':k==='pet_present'?(v?'检测到':'未检测到'):
+       k==='fault_active'?(v?'报告故障':'未报告故障'):(v?'有效':'无效')
+     return {key:k,title:names[k],label:(old?'历史':'')+label,old,

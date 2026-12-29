@@ -203,3 +203,6 @@ task-00/integration 完成四份 7946462 联合镜像、W2 统计和 Windows 候
 
 ### W2 FINAL-R3 · W1 已完成
 2026-12-30，COM17 已由 D 释放。W1-R1 确认 SENSE + H05-B1-PWR-R3 引导。仅使用 [FINAL-R3](integration/INT01B-W2.md) 私有部署包。两份 APP 未变。五条路由模拟和负向测试通过，W1 现场归档已复核。电池 A 与 USB 均需连接，B 与 MG996R 保持断开。待 Windows 回执原件预检、总控现场授权及 W2 实测。
+
+### INT01-B Presence 追加核查
+2026-12-30，W1 1866 帧全部 ABSENT。三态、OneJSON 和 UNKNOWN 处理通过，见 [INT01B-PRESENCE](integration/INT01B-PRESENCE.md)。详情旧值标记补丁仅在 C 线隔离副本验证。未重建或更换 FINAL-R3。

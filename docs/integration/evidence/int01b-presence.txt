@@ -1,0 +1,15 @@
+W1 pairs.csv (vv,presence,roi) {(1, 1, 0): 1866}
+Host simulation (Presence, Rule A) {(0, 0): 3, (1, 1): 1876, (2, 1): 1, (2, 0): 2, (2, 2): 7}
+PRESENCE_ENUM_AUDIT PASS
+PRESENCE_CLOUD_MAPPING PASS
+PRESENCE_UNKNOWN_HANDLING PASS
+C original reproduced unmarked cached details [['未知', '检测到'], ['未知', '未检测到']]
+C patch PASS 7 LIVE cases [['未知', None], ['未在场', '未检测到'], ['在场', '检测到'], ['未知', '历史检测到'], ['未知', '历史未检测到'], ['未知', '历史检测到'], ['未在场', '未检测到']]
+PASS LIVE validity, stale, missing, presence, offline, auth errors, no fallback, recovery, edit reset, chart slopes
+
+100% tests passed, 0 tests failed out of 51
+
+Total Test time (real) =   2.03 sec
+PetFeeder-INT01B-CORE-PRIVATE-FINAL-R3.zip: OK
+PetFeeder-INT01B-FULL-PRIVATE-FINAL-R3.zip: OK
+W2-R3-REDACTED.zip: OK

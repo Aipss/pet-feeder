@@ -35,3 +35,7 @@ W1 已完成。后续现场包和 R3 身份核验以 [FINAL-R3](INT01B-W2.md) �
 - bash tools/integration/regress.sh 新目录，R3_FILE 指向原本地历史日志，仅离线读取。D02 27/27，VIS03 和 VIS04 两模式、D 账本、ACT06 STOP 与 feeding → dispense → Mock 通过。目标头文件反向配置拒绝通过。物模型 2/2。python3 -B tools/integration/w2_test.py 共 8/8，Windows 工具在 Linux 用内存 Flash 和合成启动日志测试，未在 Windows 实机运行。
 - C 负责平台登录、产品字段与 LIVE，按 [统计协议](INT01B-INTERFACES.md) 验证 W2-A/B。B 用真实 @V4 做 VIS05 时延、恢复和行为判定。D 回传 W1 verified.json、实际安装应用和启动程序摘要、可用时的完整 factory 摘要、Rev7/12 及串口交接。A 只在 W2 实装回执到位后登记恢复。W3 运动需单独授权。
 - [资源审计](INT01B-RESOURCE.md) · [现场说明](INT01B-W2.md) · [构建清单与 ELF 检查](evidence/int01b-releases.json) · [主机日志](evidence/int01b-host.txt) · [esptool](evidence/int01b-esptool.txt)
+
+## Presence 追加核查
+
+[三态和云映射核查](INT01B-PRESENCE.md) 中 PRESENCE_ENUM_AUDIT、PRESENCE_CLOUD_MAPPING、PRESENCE_UNKNOWN_HANDLING 均通过固件主机回归。W1 1866 帧均为 ABSENT。C 线原始属性详情的历史值标记补丁通过隔离测试，待 C 接收。固件及 FINAL-R3 发布版本保持不变。
