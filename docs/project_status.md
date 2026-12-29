@@ -1,5 +1,7 @@
 # 项目动态状态
 
+**2026-12-30 · [ACT06-PREP](act06/ACT06_PREP_RESULT.md)**　W1 正式实现已核实，ACT04 与 SENSE 双向恢复、当前 NVS 保护、审核状态和 D 线模拟接口离线通过。SENSE-IOT 未注册。仅恢复与预检准备就绪，Windows 与实板未验证，运动拒绝签发。等待总控安排 W3，COM17 仍归 D。
+
 **2026-12-29 · Task A ACT05-R1 · READY_FOR_WINDOWS_PRECHECK**　[原板审核](act05.md) · [现场手册](../tools/act05/README.md)。恢复 PCB_B_TPS5430。使用原 ACT04 镜像，B 拔离执行 preflight，返回 review-request.zip。电气未通过，真实运动 HOLD，未签发许可。
 
 **2026-12-29 · Git 整理完成，待确认提交**　项目根目录统一管理固件、工具与文档，沿用 main 和 pet/main（da2770a）。[目录说明](../README.md) · 本地核验记录 `logs/git-setup/`。迁移已暂存，未提交、未推送。原仓库备份在 `logs/git-setup/original.git`。ACT04 实机限制不变。

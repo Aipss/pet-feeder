@@ -1,0 +1,11 @@
+{
+  "source":"USER_OBSERVED",
+  "static_checks":"COMPLETE",
+  "U4_polarity":"CORRECT",
+  "U15_R28_R29_U3_U4_visual":"NORMAL",
+  "T1_T2_T3_T4_continuity":"NORMAL",
+  "R28_R29_in_circuit":"NORMAL",
+  "R28_ohm":null, "R29_ohm":null,
+  "MG996R_unloaded":true, "B_removable":true, "probes_fixed":false,
+  "startup_current_A":null, "peak_V":null, "minimum_V":null, "rail":"UNKNOWN"
+}

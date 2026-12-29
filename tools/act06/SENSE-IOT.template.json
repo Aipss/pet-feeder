@@ -1,0 +1,11 @@
+{
+  "image_id": "SENSE-IOT",
+  "release_status": "UNREGISTERED",
+  "allowed_transitions": [],
+  "required_release_fields": [
+    "source_artifact","image_version","release_sha256","app_sha256","app_size",
+    "elf_sha256","sdkconfig_sha256","partition_table_sha256","target_chip",
+    "app_offset","bootloader_compatibility","flash_size","flash_mode","flash_frequency",
+    "nvs_compatibility","nvs_startup_review","file"
+  ]
+}
