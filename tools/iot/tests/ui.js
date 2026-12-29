@@ -1,4 +1,6 @@
 const assert=require('assert').strict, fs=require('fs'), vm=require('vm')
+// These fixtures are REPLAY-only. Keep live source validation intact in production.
+Object.assign(require('../miniprogram/services/config'),{profile:'D01_HOST',base:'http://127.0.0.1:8766'})
 process.chdir('miniprogram')
 const config=JSON.parse(fs.readFileSync('app.json'))
 let page, pending=[], modal

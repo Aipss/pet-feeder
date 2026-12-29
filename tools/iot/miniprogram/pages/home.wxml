@@ -5,29 +5,39 @@
  <view wx:if="{{s}}">
   <view class="hero">
    <view class="row"><text class="tag">{{s.sourceLabel}}</text>{{s.link}}</view>
+   <view class="sub" wx:if="{{s.live}}">云端查询成功 · 真实执行器锁定</view>
    <view class="pair">
     <view><view class="sub">粮仓剩余</view><view class="big">{{s.hopper}}<text class="unit">g</text></view><view class="sub" wx:if="{{s.d01}}">{{s.hopperState}}</view></view>
     <view><view class="sub">猫碗当前</view><view class="big">{{s.bowl}}<text class="unit">g</text></view><view class="sub" wx:if="{{s.d01}}">{{s.bowlState}}</view></view>
    </view>
-   <view class="row sub">{{s.d01?'历史样本':'更新'}} · {{s.when}}</view>
+   <view class="row sub">{{s.live?'最后上报':s.d01?'历史样本':'更新'}} · {{s.when}}</view>
    <view class="sub" wx:if="{{!s.d01 && !s.vis && s.source==='REPLAY'}}">历史累计确认 {{s.accepted}} / {{s.submitted}} · 循环回放</view>
   </view>
-  <view class="warn" wx:if="{{s.stale}}">数据已过期或为历史样本，请勿据此判断当前状态</view>
+  <view class="warn" wx:if="{{s.stale}}">{{s.live?'存在已过期数据，历史上报不能代表当前状态':'数据已过期或为历史样本，请勿据此判断当前状态'}}</view>
+  <button id="cloud-details" wx:if="{{s.live}}" class="small" bindtap="toggleDetails">云端属性详情 · {{s.properties.length}} 项标志　{{expanded?'收起':'展开'}}</button>
+  <view class="card" wx:if="{{s.live && expanded}}">
+   <view>OneNET · 上海时间</view>
+   <view class="flag" wx:for="{{s.properties}}" wx:key="key">
+    <view class="row">{{item.title}}<text>{{item.label}}</text></view>
+    <view class="sub">{{item.time}} · {{item.old?'已过期':'未过期'}}</view>
+   </view>
+  </view>
   <view class="card">
    <view class="row">宠物状态 <text class="tag">{{s.presence}}</text></view>
    <view class="row">进食行为 <text>{{s.behavior}}</text></view>
    <view class="sub" wx:if="{{s.vis}}">规则 B · {{s.candidate}}，无人工行为标注</view>
    <view class="row">温度 / 湿度 <text>{{s.temp}} °C / {{s.humidity}} %RH</text></view>
-   <view class="row">最近喂食 <text>{{s.fed}}</text></view>
-   <view class="row">实际喂食量 <text>{{s.actual}} g</text></view>
+   <view class="row" wx:if="{{s.live}}">当前故障状态 <text>{{s.fault}}</text></view>
+   <view class="row" wx:if="{{!s.live || s.last_feed_at}}">最近喂食 <text>{{s.fed}}</text></view>
+   <view class="row" wx:if="{{!s.live || s.last_actual_g!=null}}">实际喂食量 <text>{{s.actual}} g</text></view>
    <image wx:if="{{s.photo}}" src="{{s.photo}}" mode="widthFix"/>
-   <view class="sub" wx:else>暂无抓拍</view>
+   <view class="sub" wx:elif="{{!s.live}}">暂无抓拍</view>
   </view>
-  <view class="card" wx:if="{{s.source==='LIVE'}}">
-   <view>云端属性上报时间 · 上海</view>
+  <view class="card" wx:if="{{s.live && expanded}}">
+   <view>读数与状态上报时间 · 上海</view>
    <view class="row sub" wx:for="{{s.reports}}" wx:key="key">{{item.title}} · {{item.state}}<text>{{item.time}}</text></view>
   </view>
-  <view class="warn">故障状态 · {{s.fault}}　{{s.restriction}}</view>
+  <view wx:if="{{!s.live}}" class="warn">故障状态 · {{s.fault}}　{{s.restriction}}</view>
   <view class="sub">— 表示无有效读数。页面刷新与设备上报独立。</view>
  </view>
 </view>

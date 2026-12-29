@@ -1,8 +1,8 @@
 // Exercise the actual page methods in Node. No network or WeChat runtime.
 const assert=require('assert').strict
 const config=require('../miniprogram/services/config')
-assert.equal(config.profile,'D01_HOST')
-assert.equal(config.base,'http://127.0.0.1:8766')
+assert.equal(config.profile,'ONENET_LIVE')
+assert.equal(config.base,'http://127.0.0.1:8767')
 config.profile='ONENET_LIVE'
 config.base='http://127.0.0.1:8767'
 let page,req
@@ -21,11 +21,16 @@ async function main(){
   const timestamp='2026-12-30T02:00:00+08:00'
   const sample={source:'LIVE',connection:'UNKNOWN',timestamp,stale:true,
     reported_at:{bowl_weight_g:timestamp,hopper_weight_g:timestamp,temperature_c:timestamp,pet_present:timestamp},
-    valid:{hopper_weight_g:false,bowl_weight_g:true},field_stale:{temperature_c:true},
+    valid:{hopper_weight_g:false,bowl_weight_g:true},field_stale:{temperature_c:true,pet_present:false},
     bowl_weight_g:0,hopper_weight_g:23,temperature_c:19.5,pet_present:true,eating:'UNKNOWN'}
   const s=await send(sample)
   assert.deepEqual([s.hopper,s.bowl,s.temp,s.humidity,s.presence,s.behavior,s.link],
                    ['—',0,19.5,'—','在场','未知','在线状态未知'])
+  const old=await send({...sample,reported_flags:{pet_present:false,fault_active:false,vision_valid:true},
+    pet_present:false,fault_active:false,field_stale:{pet_present:true,fault_active:true,vision_valid:true}})
+  assert.equal(old.presence,'未知')
+  assert.equal(old.fault,'未知')
+  assert.deepEqual(old.properties.map(x=>x.label),['历史有效','历史未检测到','历史未报告故障'])
   assert.equal(s.reports.find(x=>x.key==='temperature_c').state,'过期')
   assert.equal(s.reports.find(x=>x.key==='humidity_rh').state,'无上报')
   assert.equal((await send({...sample,connection:'OFFLINE'})).link,'离线')
