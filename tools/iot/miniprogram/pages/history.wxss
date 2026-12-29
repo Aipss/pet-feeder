@@ -1,0 +1,6 @@
+.chart{display:flex;width:560rpx;margin:32rpx auto;height:210rpx}
+.col{position:relative;width:80rpx;text-align:center;font-size:23rpx}
+.point{position:absolute;left:34rpx;width:12rpx;height:12rpx;border-radius:50%;background:#00745b}
+.point text{position:absolute;top:-38rpx;left:-34rpx;width:80rpx}
+.line{position:absolute;right:6rpx;top:4rpx;height:4rpx;background:#00745b;transform-origin:right center}
+.date{position:absolute;bottom:0;color:#5a716b;width:100%}

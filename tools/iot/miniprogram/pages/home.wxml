@@ -1,0 +1,28 @@
+<view class="wrap">
+ <view class="row"><text class="kicker">PETFEEDER　/　监测</text><button class="small" bindtap="refresh" loading="{{busy}}" disabled="{{busy}}">刷新</button></view>
+ <view class="title">PetFeeder 智能宠物喂食系统</view>
+ <view class="warn" wx:if="{{error}}">{{error}}</view>
+ <view wx:if="{{s}}">
+  <view class="hero">
+   <view class="row"><text class="tag">{{s.source}}</text>{{s.link}}</view>
+   <view class="pair">
+    <view><view class="sub">粮仓剩余</view><view class="big">{{s.hopper}}<text class="unit">g</text></view></view>
+    <view><view class="sub">猫碗当前</view><view class="big">{{s.bowl}}<text class="unit">g</text></view></view>
+   </view>
+   <view class="row sub">更新 · {{s.when}}</view>
+   <view class="sub" wx:if="{{s.source==='REPLAY'}}">历史累计确认 {{s.accepted}} / {{s.submitted}} · 循环回放</view>
+  </view>
+  <view class="warn" wx:if="{{s.stale}}">数据已过期或为历史样本，请勿据此判断当前状态</view>
+  <view class="card">
+   <view class="row">宠物状态 <text class="tag">{{s.presence}}</text></view>
+   <view class="row">进食行为 <text>{{s.behavior}}</text></view>
+   <view class="row">温度 / 湿度 <text>{{s.temp}} °C / {{s.humidity}} %RH</text></view>
+   <view class="row">最近喂食 <text>{{s.fed}}</text></view>
+   <view class="row">实际喂食量 <text>{{s.actual}} g</text></view>
+   <image wx:if="{{s.photo}}" src="{{s.photo}}" mode="widthFix"/>
+   <view class="sub" wx:else>暂无抓拍</view>
+  </view>
+  <view class="warn">故障状态 · {{s.fault}}　{{s.restriction}}</view>
+  <view class="sub">— 表示无有效读数。页面刷新与设备上报独立。</view>
+ </view>
+</view>

@@ -1,0 +1,7 @@
+{
+ "pages":["pages/home","pages/feed","pages/plans","pages/history"],
+ "window":{"navigationBarTitleText":"PetFeeder","navigationBarBackgroundColor":"#f4f6f2","navigationBarTextStyle":"black","backgroundColor":"#f4f6f2"},
+ "tabBar":{"color":"#63766f","selectedColor":"#00654c","list":[
+ {"pagePath":"pages/home","text":"监测"},{"pagePath":"pages/feed","text":"喂食"},
+ {"pagePath":"pages/plans","text":"计划"},{"pagePath":"pages/history","text":"记录"}]}
+}

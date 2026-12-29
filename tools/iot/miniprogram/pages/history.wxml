@@ -1,0 +1,21 @@
+<view class="wrap">
+ <view class="kicker">PETFEEDER　/　近七日</view><view class="title">喂食记录</view>
+ <view wx:if="{{error}}" class="warn">{{error}}</view>
+ <view wx:else>
+  <view class="card">模拟受理目标总量（g）
+   <view class="chart"><view class="col" wx:for="{{days}}" wx:key="day">
+    <view class="point" style="top:{{item.y}}rpx"><text>{{item.g}}</text><view wx:if="{{index}}" class="line" style="{{item.line}}"></view></view>
+    <view class="date">{{item.day}}</view>
+   </view></view>
+   <view class="sub">真实消耗趋势暂无数据。无实际出粮或人工转移记录。</view>
+  </view>
+  <view class="card">抓拍相册<view wx:if="{{!photos.length}}" class="sub">暂无可用的历史抓拍</view>
+   <image wx:for="{{photos}}" wx:key="*this" src="{{item}}" mode="widthFix"/>
+  </view>
+  <view wx:if="{{!rows.length}}" class="sub">近七日暂无模拟请求</view>
+  <view class="card" wx:for="{{rows}}" wx:key="request_id">
+   <view class="row">模拟 · {{item.origin}} · {{item.target_g}} g<text class="tag">{{item.label}}</text></view>
+   <view class="sub">{{item.when}} · {{item.reason}}</view>
+  </view>
+ </view>
+</view>
