@@ -192,3 +192,7 @@ R1 和 R2 初始化及目标寄存器一致，读回指令间隔不同。R2 首�
 ## 2026-12-30 INT01-B
 
 task-00/integration 完成四份 7946462 联合镜像、W2 统计和 Windows 候选，见 [INT01B-RESULT](integration/INT01B-RESULT.md)。主机 CTest 51/51、D02 27/27、W2 离线 8/8、物模型 2/2。执行器禁用。实装 HOLD，等待 W1 实际回执、COM17 交接与授权。建议 W1 → CORE PRIVATE 验证链路，再按回退与白名单流程验证 FULL。尚无实板、MQTT 登录或动态资源验收。
+
+### INT01-B · ACT06-R1 FINAL 交接
+
+2026-12-30，两份 7946462 PRIVATE 已按 A 线模板生成脱敏交接表。工作站 logs/int01b-field/W2/ACT06-R1-FINAL/ 下 redacted 为脱敏资料，originals 仅限本机受控复核。Windows 包未改变。状态均为 UNREGISTERED，未批准 ACT04 双向转换。待 W2 实装后仅为实际安装版本补充回读、启动和标定保持证据。
