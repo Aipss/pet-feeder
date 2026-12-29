@@ -1,3 +1,4 @@
+#include "sense_diag.hpp"
 #ifdef PF_H05_B
 #include "bench_usb.hpp"
 #endif
@@ -11,6 +12,13 @@
 
 #if CONFIG_PETFEEDER_ONENET
 #include "onenet.hpp"
+#if CONFIG_PETFEEDER_SENSE_IOT
+#include "driver/gpio.h"
+#include "esp_system.h"
+#include "system_state.hpp"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#endif
 #endif
 
 #if CONFIG_PETFEEDER_NETWORK
@@ -102,6 +110,27 @@ namespace petfeeder::hx711 { void start_raw(); }
 #endif
 extern "C" void app_main()
 {
+#if CONFIG_PETFEEDER_SENSE_IOT
+    // Same passive pin states as DEMO-01-SENSE. Never attach a PWM channel.
+    gpio_config_t safe{};
+    safe.pin_bit_mask = 1ULL << GPIO_NUM_1;
+    safe.mode = GPIO_MODE_INPUT_OUTPUT;
+    ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_1, 0));
+    ESP_ERROR_CHECK(gpio_config(&safe));
+    safe.pin_bit_mask = 1ULL << GPIO_NUM_2;
+    safe.mode = GPIO_MODE_INPUT;
+    safe.pull_down_en = GPIO_PULLDOWN_ENABLE;
+    ESP_ERROR_CHECK(gpio_config(&safe));
+    ESP_ERROR_CHECK(heap_caps_register_failed_alloc_callback(petfeeder::sense::failed));
+    const auto reset = esp_reset_reason();
+    ESP_LOGI("W2","BOOT reset=%d watchdog=%d", int(reset),
+             reset == ESP_RST_INT_WDT || reset == ESP_RST_TASK_WDT || reset == ESP_RST_WDT);
+    W2_DIAG("boot");
+    if (gpio_get_level(GPIO_NUM_1) || gpio_get_level(GPIO_NUM_2)) {
+        ESP_LOGE("W2", "inhibit readback high, startup blocked");
+        return;
+    }
+#endif
 #ifdef PF_H05_B
     petfeeder::bench::initialize();
 #endif
@@ -129,10 +158,12 @@ extern "C" void app_main()
 #if CONFIG_PETFEEDER_HX_RAW && !CONFIG_PETFEEDER_HX_CAL
     petfeeder::hx711::start_raw();
 #endif
+#if !CONFIG_PETFEEDER_SENSE_IOT || CONFIG_PETFEEDER_SENSE_IOT_FULL
     const auto vision_error = petfeeder::vision::start();
     if (vision_error != ESP_OK) {
         ESP_LOGE("petfeeder", "Vision task unavailable: %s", esp_err_to_name(vision_error));
     }
+#endif
 #if CONFIG_PETFEEDER_HX711 || CONFIG_PETFEEDER_HX_CAL
     const auto weight_error = petfeeder::hx711::start();
     if (weight_error != ESP_OK) {
@@ -159,6 +190,19 @@ extern "C" void app_main()
     }
 #endif
 #if CONFIG_PETFEEDER_NETWORK
+#if CONFIG_PETFEEDER_SENSE_IOT
+    // Stagger NVS/sensor startup and first inference before Wi-Fi/TLS allocation.
+    for (int i = 0; i < 100; ++i) {
+        vTaskDelay(pdMS_TO_TICKS(100));
+        const auto w = petfeeder::system_state::read_weight();
+        if (!w.hopper.raw_valid || !w.bowl.raw_valid) continue;
+#if CONFIG_PETFEEDER_SENSE_IOT_FULL
+        if (petfeeder::system_state::read_vision().captured_ms < 0) continue;
+#endif
+        break;
+    }
+#endif
+    W2_DIAG("sensors_ready");
     const auto network_error = petfeeder::network::start();
     if (network_error != ESP_OK) {
         ESP_LOGW("petfeeder", "Network task unavailable: %s", esp_err_to_name(network_error));
@@ -179,6 +223,7 @@ extern "C" void app_main()
     }
 #endif
 #if CONFIG_PETFEEDER_ONENET
+    W2_DIAG("startup");
     const auto cloud_error = petfeeder::onenet::start();
     if (cloud_error != ESP_OK) {
         ESP_LOGW("petfeeder", "OneNET task unavailable: %s", esp_err_to_name(cloud_error));

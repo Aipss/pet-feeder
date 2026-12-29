@@ -1,3 +1,4 @@
+#include "sense_diag.hpp"
 #include "network.hpp"
 
 #include "station.hpp"
@@ -173,7 +174,9 @@ void run_station()
         return;
     }
     Driver driver;
+    W2_DIAG("wifi_before");
     const auto init = driver.init();
+    W2_DIAG("wifi_after");
     if (init != ESP_OK) {
         ESP_LOGE(tag, "STA initialization: %s", esp_err_to_name(init));
         station.fail(Error::Initialization, now_ms());
@@ -193,7 +196,7 @@ void run_station()
         } else if (have) {
             switch (e.kind) {
             case EventKind::Associated: station.associated(now); break;
-            case EventKind::GotIp: station.got_ip(e.ipv4, now); break;
+            case EventKind::GotIp: station.got_ip(e.ipv4, now); W2_DIAG("wifi_ip"); break;
             case EventKind::LostIp: station.lost_ip(now); break;
             case EventKind::Disconnected:
                 station.disconnected(e.reason, auth_failure(e.reason), now);
@@ -202,6 +205,7 @@ void run_station()
         }
         switch (station.poll(now)) {
         case Action::Connect: {
+            W2_DIAG("wifi_connect");
             const auto result = esp_wifi_connect();
             if (result == ESP_ERR_WIFI_SSID || result == ESP_ERR_WIFI_PASSWORD ||
                 result == ESP_ERR_WIFI_MODE || result == ESP_ERR_WIFI_NOT_INIT) {

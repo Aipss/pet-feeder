@@ -1,3 +1,4 @@
+#include "sense_diag.hpp"
 #include "vision_task.hpp"
 
 #include "camera.hpp"
@@ -116,6 +117,7 @@ bool process_frame(CatDetect &cat, DogDetect &dog, uint32_t &frame_id)
 
 void vision_task(void *)
 {
+    W2_DIAG("camera_before");
     if (camera::init() != ESP_OK) {
         system_state::invalidate_vision(VisionReason::CaptureError);
         vTaskDelete(nullptr);
@@ -123,12 +125,14 @@ void vision_task(void *)
     }
     vTaskDelay(pdMS_TO_TICKS(1000));
 
+    W2_DIAG("camera_after");
     CatDetect cat;
     DogDetect dog;
     uint32_t frame_id = 0;
     while (true) {
         const bool processed = process_frame(cat, dog, frame_id);
         if (processed && (frame_id == 1 || frame_id % 20 == 0)) {
+            W2_DIAG(frame_id == 1 ? "first_inference" : "inference");
             const auto snapshot = system_state::read_vision();
             ESP_LOGI(TAG, "frame=%" PRIu32 " valid=%d presence=%d reason=%d stack_min=%u B",
                      frame_id, snapshot.vision.valid, static_cast<int>(snapshot.vision.state),

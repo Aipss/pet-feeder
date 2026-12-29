@@ -96,6 +96,7 @@ struct ResultEvent {
     int reason = 0;
 };
 
+bool valid_weight(const system_state::WeightChannelState &w);
 bool properties(Payload &payload, uint64_t id, const Snapshot &state);
 bool event_result(Payload &payload, uint64_t id, const ResultEvent &event);
 bool event_fault(Payload &payload, uint64_t id, int reason);

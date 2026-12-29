@@ -2,6 +2,7 @@
 #include "bench_usb.hpp"
 #endif
 #include "weighing_task.hpp"
+#include "sense_diag.hpp"
 
 #include "board.hpp"
 #include "hx711.hpp"
@@ -115,6 +116,14 @@ void load(Scale &scale, esp_err_t nvs_init)
 
     if (result == ESP_OK && length == sizeof(calibration)) {
 #if CONFIG_PETFEEDER_HX_CAL
+#if CONFIG_PETFEEDER_SENSE_IOT
+        // Do not silently accept another scale's calibration generation.
+        if (calibration.revision != (scale.id == Channel::Hopper ? 7u : 12u)) {
+            ESP_LOGE(tag, "%s unexpected revision %lu", scale.key, (unsigned long)calibration.revision);
+            scale.weight.restore(nullptr, CalibrationStatus::Invalid);
+            return;
+        }
+#endif
         if (calibration.install(scale.weight, scale.id, true, false)) return;
         scale.weight.restore(nullptr, CalibrationStatus::Invalid);
 #else
@@ -139,6 +148,7 @@ void load(Scale &scale, esp_err_t nvs_init)
 #endif
 }
 
+#if !CONFIG_PETFEEDER_SENSE_IOT
 esp_err_t save(const char *key, const Stored &calibration)
 {
     nvs_handle_t handle;
@@ -158,6 +168,8 @@ esp_err_t save(const char *key, const Stored &calibration)
     nvs_close(handle);
     return result;
 }
+
+#endif
 
 void init(Scale &scale, esp_err_t nvs_init)
 {
@@ -246,7 +258,7 @@ void finish_capture(Scale &scale, int64_t now)
 }
 
 #endif
-#if CONFIG_PETFEEDER_HX_CAL
+#if CONFIG_PETFEEDER_HX_CAL && !CONFIG_PETFEEDER_SENSE_IOT
 struct Write {
     Record record;
     Action action;
@@ -410,12 +422,25 @@ void run(void *)
     for (;;) {
         poll(hopper, now_ms());
         poll(bowl, now_ms());
+#if !CONFIG_PETFEEDER_SENSE_IOT
         service(bowl, hopper);
+#endif
         auto now = now_ms();
         system_state::publish_weight({bowl.snapshot(now), hopper.snapshot(now)});
+#if CONFIG_PETFEEDER_SENSE_IOT
+        if (now - last >= 10000) {
+            W2_DIAG("hx");
+            const auto h = hopper.snapshot(now);
+            const auto b = bowl.snapshot(now);
+            ESP_LOGI(tag, "W2 HX hrev=%lu brev=%lu hv=%d bv=%d hs=%d bs=%d stack=%u",
+                     (unsigned long)h.calibration_revision, (unsigned long)b.calibration_revision,
+                     h.weight_valid, b.weight_valid, h.stable, b.stable,
+                     unsigned(uxTaskGetStackHighWaterMark(nullptr)));
+#else
         if (now - last >= 1000) {
             report(hopper, false);
             report(bowl, false);
+#endif
             last = now;
         }
         vTaskDelay(1);
@@ -442,7 +467,12 @@ void run(void *)
 
 esp_err_t start()
 {
-#if CONFIG_PETFEEDER_HX_CAL
+#if CONFIG_PETFEEDER_SENSE_IOT
+    static StaticTask_t task;
+    static StackType_t sampler[6144 / sizeof(StackType_t)];
+    return xTaskCreateStatic(run, "weighing", sizeof(sampler), nullptr, 3, sampler, &task)
+        ? ESP_OK : ESP_ERR_NO_MEM;
+#elif CONFIG_PETFEEDER_HX_CAL
     static StaticQueue_t control[2];
     static uint8_t buffers[2][sizeof(Write)];
     static StaticTask_t tasks[2];
