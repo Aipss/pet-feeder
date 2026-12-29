@@ -11,6 +11,10 @@
 
 ## Windows 单读者操作
 
+FINAL-R3 已内置相同的原始采集能力。用 switch.py startup 或 switch.py capture，见 [最新操作说明](../../tools/integration/w2_final/README.md)。不额外复制旧附件。
+
+### 以下仅供初版归档复查，禁止用于 FINAL-R3
+
 仅限正式授权、D 释放 COM17、已完成本包 app-only 安装和回读后。原部署 ZIP、SHA256SUMS、D02 绑定和 approved.json 保持原样。先在工作站核验附件 ZIP 的独立 SHA256，再把 vis05_capture.py 放到对应解压目录的 logs.py、switch.py 旁。用受限、非同步的本地目录，Python 3.10+ 和 pyserial 3.5。原安装和白名单流程见主包 README。附件仅用于接收，不执行安装、复位或回退。
 
 1. 首次启动证据采集时用下面第一条命令代替原 switch.py startup 命令。板卡已可枚举且获准启动时尽早开始。工具沿用身份预检、启动授权确认和 switch.finish，结束后才生成原格式的安装回执。不要同时运行 D02、串口监视器或其他接收器。

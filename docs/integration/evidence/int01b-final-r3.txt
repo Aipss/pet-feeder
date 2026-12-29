@@ -1,0 +1,42 @@
+Windows FINAL-R3. Simulation only, no serial or physical write.
+W1-R1 receipt synthetic from coordinator values. H05-B1-PWR-R3 boot, SENSE, FULL, CORE and table actual binaries.
+Routes SENSE->FULL->CORE->SENSE->CORE->SENSE->FULL->SENSE
+test_all_five_routes (__main__.TestR3) ... ok
+test_post_failure (__main__.TestR3) ... ok
+test_receipt (__main__.TestR3) ... ok
+test_refuse_wrong_loader (__main__.TestR3) ... ok
+test_startup (__main__.TestR3) ... ok
+test_unknown_source_and_partition (__main__.TestR3) ... ok
+test_w1_baseline (__main__.TestR3) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 15.436s
+
+OK
+Package verified: FULL 402868c2bbe09fa34ca6d9316c55a63e4705292c2d58aa976d78dc5082a92365
+Expected installed R3 15c58e07fe33f0fc478f3589fc2003ae07a7f6ee7e3f3507590498a54d62b43a build only e19dd77a56f1446e4d4265f3d9e52519f54bdc2cfe62b5f2bf529a80058421da
+Battery A and USB connected. Battery B and MG996R disconnected.
+esptool 4.9.0 pyserial 3.5
+Offline source policy passed. Flash checks pending.
+Package verified: FULL 402868c2bbe09fa34ca6d9316c55a63e4705292c2d58aa976d78dc5082a92365
+Expected installed R3 15c58e07fe33f0fc478f3589fc2003ae07a7f6ee7e3f3507590498a54d62b43a build only e19dd77a56f1446e4d4265f3d9e52519f54bdc2cfe62b5f2bf529a80058421da
+Battery A and USB connected. Battery B and MG996R disconnected.
+esptool 4.14.0 pyserial 3.5
+Offline source policy passed. Flash checks pending.
+Package verified: CORE 826189ecb965e722b45eec72110bbeef945a1c419f2d13b82c8bd328a12c9de1
+Expected installed R3 15c58e07fe33f0fc478f3589fc2003ae07a7f6ee7e3f3507590498a54d62b43a build only 9191dc1fe64504b7a1b474af75d754a36e54bff79f2ebfa44a9f557593eeb6d7
+Battery A and USB connected. Battery B and MG996R disconnected.
+esptool 4.9.0 pyserial 3.5
+Offline source policy passed. Flash checks pending.
+Package verified: CORE 826189ecb965e722b45eec72110bbeef945a1c419f2d13b82c8bd328a12c9de1
+Expected installed R3 15c58e07fe33f0fc478f3589fc2003ae07a7f6ee7e3f3507590498a54d62b43a build only 9191dc1fe64504b7a1b474af75d754a36e54bff79f2ebfa44a9f557593eeb6d7
+Battery A and USB connected. Battery B and MG996R disconnected.
+esptool 4.14.0 pyserial 3.5
+Offline source policy passed. Flash checks pending.
+
+100% tests passed, 0 tests failed out of 51
+
+Total Test time (real) =   2.02 sec
+772a75ab7dff4ca631974dec92722f652d1975d0de753ab08acc8b68dc7f48dc  PetFeeder-INT01B-CORE-PRIVATE-FINAL-R3.zip
+4a62fec97507b576c5fde3b065d1a3ca0b0cd1e168a2b0fa8b4f002270d67630  PetFeeder-INT01B-FULL-PRIVATE-FINAL-R3.zip
+d93e201785ed960a8311e9c842d29482b1cad48cd49b01d5b8092490ece0202a  W2-R3-REDACTED.zip
