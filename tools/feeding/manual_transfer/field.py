@@ -206,8 +206,25 @@ class Recorder:
         self.trial['valid_sample_count']+=1
         if self.phase=='MOVE' or min(ht,bt)<=self.cutoff:
             return
-        self.window=(self.window+[p])[-3:]
-        x=endpoint(self.window)
+        if is_d1:
+            # At 400 ms, three consecutive reports cannot span 1.8 s.
+            # Check all intermediate samples; average only three spaced reports.
+            self.trial['estimator']='E2-D1'
+            self.window=(self.window+[p])[-16:]
+            w=self.window
+            while len(w)>3 and min(p[k]-w[1][k] for k in ('hms','bms'))>=1800:
+                w.pop(0)
+            if len(w)<3 or not all(q['hs'] and q['bs'] for q in w):
+                return
+            for k in ('h','b'):
+                values=[q[k] for q in w]
+                if max(values)-min(values)>1:
+                    return
+            middle=min(w[1:-1],key=lambda q:abs(2*q['hms']-p['hms']-w[0]['hms']))
+            x=endpoint([w[0],middle,p])
+        else:
+            self.window=(self.window+[p])[-3:]
+            x=endpoint(self.window)
         if not x:
             return
         h,b,span=x
