@@ -1,5 +1,7 @@
 # INTEGRATION-01A · 2026-12-30
 
+后续协调见 [VIS03、VIS04 与 C04 接收审计](VIS03-C04-REVIEW.md)。称重联网组合、H04 保护与 W2 构建由 C 维护。下文 P 为历史编译实验，后续不沿用。
+
 **准备与基线构建完成。INTEGRATED_SENSE_IOT 部分可编译，正式验收 BLOCKED。INTEGRATED_FULL 未授权。** 未访问串口、复位、烧录、连接真实云或操作执行器。未合入 main、未推送。
 
 独立树位于正式根 logs/int01a-wt，分支 task-00/integration。选 081bd3b，继承 5b5f471 的整套正式固件并带 VIS02 及 VIS03 端侧适配。C/D 的已提交增量主要是主机端，A 是台架配套，没有更完整的正式固件入口。最终合入应分层验证。

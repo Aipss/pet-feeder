@@ -184,3 +184,7 @@ R1 和 R2 初始化及目标寄存器一致，读回指令间隔不同。R2 首�
 ## 2026-12-30 · Task 00 INTEGRATION-01A
 
 [审计、构建、回归与交接](integration/INT01A-RESULT.md)。独立 task-00/integration 从 VIS03 081bd3b 创建。IDF v5.5.4 离线基线及无凭证联网编译探针通过，应用分别 2962672 / 3624016 B。CTest 48/48、C04 30/30、D02 27/27、W1 指定版本虚拟 6 例通过。正式 SENSE_IOT 仍缺无动作仲裁、遥测映射、恢复登记与实板 SRAM 证据，BLOCKED。FULL 未授权。未访问设备。下一轮先对接 D/C 主机端，按合入计划核对 A/B 交接。命令与日志摘要见 docs/integration/evidence/ 及结果页。
+
+## 2026-12-30 · INT01-A 协调复核
+
+[VIS03 调用路径、D02、C W2 及 VIS04](integration/VIS03-C04-REVIEW.md)。新增 tools/integration 只读适配、ACT06 主机边界及离线回归。CTest 48/48、D02 27/27、三种视觉模式和 A/D 模拟链通过。C d5a98e7 的 CORE/FULL 独立重建通过，FULL 未含融合。B/C 主机测试合并预演 49/49，A 2911b03 事务回归通过。用户确认产品 HTTP 查询通过，设备 MQTT 仍待恢复。正式同镜像 BLOCKED。下轮以 d5a98e7 为联网基线接入 B 独立模式，保留 C 的 USB 与 H04 所有权，禁止接入真实动作。证据见 docs/integration/evidence/coordination.txt。

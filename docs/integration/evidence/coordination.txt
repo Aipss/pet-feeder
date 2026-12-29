@@ -1,0 +1,363 @@
+2026-12-30 | integration parent 4a336f6 | input revisions
+081bd3bc4268980562fe20fa5d2c93c455711a2d
+2282a88e9f49d1ede2c3af70fbfa8e50227b8b4d
+20acefeff0cd5993e4a4f9412be73d34c8edd992
+fd28056ba270719f823cb95364a09fd6d8bbeee7
+fd28056ba270719f823cb95364a09fd6d8bbeee7
+54ec0e2467f02dc313047174778a90ebcd742033
+C W2 snapshot (uncommitted paths only)
+## task-c/sense-iot
+ M firmware/petfeeder/components/board/Kconfig
+ M firmware/petfeeder/components/board/board.hpp
+ M firmware/petfeeder/components/environment_uart/uart_sensor.cpp
+ M firmware/petfeeder/components/hx711/weighing_task.cpp
+ M firmware/petfeeder/components/network/network_task.cpp
+ M firmware/petfeeder/components/onenet/cloud_task.cpp
+ M firmware/petfeeder/components/onenet/controller.cpp
+ M firmware/petfeeder/components/onenet/controller.hpp
+ M firmware/petfeeder/components/onenet/protocol.cpp
+ M firmware/petfeeder/components/onenet/protocol.hpp
+ M firmware/petfeeder/components/peripheral_i2c/peripheral_task.cpp
+ M firmware/petfeeder/components/time_service/time_task.cpp
+ M firmware/petfeeder/components/vision/vision_task.cpp
+ M firmware/petfeeder/main/CMakeLists.txt
+ M firmware/petfeeder/main/app_main.cpp
+?? firmware/petfeeder/components/system_state/sense_diag.hpp
+?? firmware/petfeeder/sdkconfig.sense_iot
+?? firmware/petfeeder/sdkconfig.sense_iot_full
+?? tools/w2/
+CTest clean build
+ 1/48 Test  #1: native_core ......................   Passed    0.00 sec
+ 2/48 Test  #2: python_cpp_parity ................   Passed    0.11 sec
+ 3/48 Test  #3: native_weight ....................   Passed    0.00 sec
+ 4/48 Test  #4: native_peripheral ................   Passed    0.00 sec
+ 5/48 Test  #5: native_servo .....................   Passed    0.00 sec
+ 6/48 Test  #6: native_dispense ..................   Passed    0.00 sec
+ 7/48 Test  #7: native_feeding ...................   Passed    0.00 sec
+ 8/48 Test  #8: native_network_time ..............   Passed    0.00 sec
+ 9/48 Test  #9: native_onenet ....................   Passed    0.00 sec
+10/48 Test #10: native_board_safety ..............   Passed    0.00 sec
+11/48 Test #11: native_ssd1309 ...................   Passed    0.00 sec
+12/48 Test #12: board_config_guard ...............   Passed    1.72 sec
+13/48 Test #13: deploy_probe .....................   Passed    0.00 sec
+14/48 Test #14: native_uart_environment ..........   Passed    0.00 sec
+15/48 Test #15: deploy_dashboard .................   Passed    0.00 sec
+16/48 Test #16: servo_inhibit ....................   Passed    0.00 sec
+17/48 Test #17: servo_bench ......................   Passed    0.00 sec
+18/48 Test #18: power_only .......................   Passed    0.00 sec
+19/48 Test #19: r2_dispatch_dry_0 ................   Passed    0.00 sec
+20/48 Test #20: r2_dispatch_dry_1 ................   Passed    0.01 sec
+21/48 Test #21: r2_ownership .....................   Passed    0.03 sec
+22/48 Test #22: r3_normal_dry_0 ..................   Passed    0.00 sec
+23/48 Test #23: r3_delayed_dry_0 .................   Passed    0.00 sec
+24/48 Test #24: r3_stuck_dry_0 ...................   Passed    0.00 sec
+25/48 Test #25: r3_rebound_dry_0 .................   Passed    0.00 sec
+26/48 Test #26: r3_latch_dry_0 ...................   Passed    0.00 sec
+27/48 Test #27: r3_config_dry_0 ..................   Passed    0.00 sec
+28/48 Test #28: r3_gpio2_dry_0 ...................   Passed    0.00 sec
+29/48 Test #29: r3_hold_dry_0 ....................   Passed    0.00 sec
+30/48 Test #30: r3_rtc_dry_0 .....................   Passed    0.00 sec
+31/48 Test #31: r3_lease_dry_0 ...................   Passed    0.00 sec
+32/48 Test #32: r3_disconnect_dry_0 ..............   Passed    0.00 sec
+33/48 Test #33: r3_live_dry_0 ....................   Passed    0.00 sec
+34/48 Test #34: r3_interlock_dry_0 ...............   Passed    0.00 sec
+35/48 Test #35: r3_normal_dry_1 ..................   Passed    0.00 sec
+36/48 Test #36: r3_delayed_dry_1 .................   Passed    0.00 sec
+37/48 Test #37: r3_stuck_dry_1 ...................   Passed    0.00 sec
+38/48 Test #38: r3_rebound_dry_1 .................   Passed    0.00 sec
+39/48 Test #39: r3_latch_dry_1 ...................   Passed    0.00 sec
+40/48 Test #40: r3_config_dry_1 ..................   Passed    0.00 sec
+41/48 Test #41: r3_gpio2_dry_1 ...................   Passed    0.00 sec
+42/48 Test #42: r3_hold_dry_1 ....................   Passed    0.00 sec
+43/48 Test #43: r3_rtc_dry_1 .....................   Passed    0.00 sec
+44/48 Test #44: r3_lease_dry_1 ...................   Passed    0.00 sec
+45/48 Test #45: r3_disconnect_dry_1 ..............   Passed    0.00 sec
+46/48 Test #46: r3_live_dry_1 ....................   Passed    0.00 sec
+47/48 Test #47: r3_interlock_dry_1 ...............   Passed    0.00 sec
+48/48 Test #48: native_behavior ..................   Passed    0.00 sec
+100% tests passed, 0 tests failed out of 48
+Total Test time (real) =   2.00 sec
+Integration host regressions
+SIMULATION candidate_us=1500 estimated=1 verified=0 rail=UNKNOWN motion=UNKNOWN review=1
+PASS SIMULATION states/actions/events/duplicate/stop/fault/timeout/stale/review
+PASS SIMULATION feeding -> dispense -> Adapter -> Mock, ticket and ledger 10000 mg
+vis03
+PASS raw/fusion separation, snapshot reads, frame mismatch, rules A+B, expiry, stale, revision, camera failure, ACT06 status, transaction IDs
+vis04-manual
+PASS raw/fusion separation, snapshot reads, frame mismatch, rules A+B, expiry, stale, revision, camera failure, ACT06 status, transaction IDs
+vis04-standalone
+PASS raw/fusion separation, snapshot reads, frame mismatch, rules A+B, expiry, stale, revision, camera failure, ACT06 status, transaction IDs
+PASS D02: 13-byte chunks, 7 D1 pairs, 7 B3, 7 B3X, byte-identical rx.bin, 2 simulated drops, no D1 behavior inferred
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.116s
+
+OK
+S3 isolated object, nm decimal, stack usage
+vis03
+00000000 00000024 B actuator_bytes
+         U memcpy
+00000072 00000112 B report_bytes
+00000024 00000048 B view_bytes
+00000000 00000116 T sample(petfeeder::system_state::VisionSnapshot const&)
+         U petfeeder::vis03::read()
+firmware/petfeeder/build/coord/run2/layout.cpp:3:14:petfeeder::integration::VisionReport sample(const petfeeder::system_state::VisionSnapshot&)	80	static
+standalone
+00000000 00000024 B actuator_bytes
+         U memcpy
+00000072 00000112 B report_bytes
+00000024 00000048 B view_bytes
+00000000 00000116 T sample(petfeeder::system_state::VisionSnapshot const&)
+         U petfeeder::vis03::read()
+firmware/petfeeder/build/coord/run2/layout.cpp:3:14:petfeeder::integration::VisionReport sample(const petfeeder::system_state::VisionSnapshot&)	80	static
+PASS incompatible VIS03 standalone configuration rejected
+B VIS04 handoff sizes (not C W2)
+before
+2955632
+│ DIRAM               │       143371 │    41.95 │         198389 │        341760 │
+│    .bss             │        31992 │     9.36 │                │               │
+│    .data            │        24724 │     7.23 │                │               │
+detail
+2962672
+│ DIRAM               │       145247 │     42.5 │         196513 │        341760 │
+│    .bss             │        32104 │     9.39 │                │               │
+│    .data            │        26276 │     7.69 │                │               │
+after
+2958704
+│ DIRAM               │       143895 │     42.1 │         197865 │        341760 │
+│    .bss             │        32008 │     9.37 │                │               │
+│    .data            │        25156 │     7.36 │                │               │
+3fc9d6e0 00000110 d petfeeder::vis03::(anonymous namespace)::latest
+3fc9d7f0 00000098 d petfeeder::vis03::(anonymous namespace)::observer
+w2-offline-CORE
+9a9665a91b3c3196e40f95c2826c59da4e5205316247ba8ee5feb1a9a2e31693  petfeeder.bin
+501db914ce657f847a4fc486250ec97d7fdd4d1102628ead6c49fb7921005652  petfeeder.elf
+99dfb7793adb7644de2c6de314faa901185e575d9e86f72d4684f0e81141a44e  petfeeder.map
+e2fce20c56bd0144e0608eee3e5d993fe05868126bc5e2a479d45cc766e0a5a9  sdkconfig
+app=959936 factory_free=7232064
+CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=y
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+CONFIG_PETFEEDER_BOARD_DEPLOY=y
+CONFIG_PETFEEDER_SSD1309=y
+CONFIG_PETFEEDER_SENSE_IOT=y
+CONFIG_PETFEEDER_UART_ENVIRONMENT=y
+CONFIG_PETFEEDER_UART_ENV_STALE_MS=3500
+CONFIG_PETFEEDER_HX_RAW=y
+CONFIG_PETFEEDER_HX_CAL=y
+CONFIG_PETFEEDER_NETWORK=y
+CONFIG_PETFEEDER_ONENET=y
+CONFIG_PETFEEDER_ONENET_REPORT_MS=10000
+CONFIG_PETFEEDER_ONENET_ACTIVE_MS=1000
+CONFIG_PETFEEDER_SSD1309_ROTATION=0
+CONFIG_PETFEEDER_DISPLAY_UTC_MINUTES=480
+CONFIG_PETFEEDER_TIME_SERVICE=y
+CONFIG_PETFEEDER_NTP_SERVER="pool.ntp.org"
+CONFIG_PETFEEDER_NTP_FALLBACK=""
+CONFIG_PETFEEDER_TIME_MAX_AGE_S=86400
+│ DIRAM               │       151743 │     44.4 │         190017 │        341760 │
+│    .bss             │        31776 │      9.3 │                │               │
+│    .data            │        22360 │     6.54 │                │               │
+42019828 T esp_mqtt_client_start
+42067a1c T esp_wifi_start
+420115b0 T petfeeder::peripheral::start()
+420171f8 T petfeeder::system_state::publish_weight(petfeeder::system_state::WeightState const&)
+42013bd4 T petfeeder::time_service::start()
+4200f334 T petfeeder::environment_uart::start()
+4200fbec T petfeeder::hx711::start()
+420154f4 T petfeeder::onenet::start()
+42013254 T petfeeder::network::start()
+No VIS03/behavior, servo/bench, controller/dispense or LEDC channel/MCPWM capture setup symbols
+w2-offline-FULL
+59a26bfc99c1c5b0544fb108d670fc314fb9b5b83aaf045be255a8443f430ea4  petfeeder.bin
+8e3d69b7b1e7b81d0c28e2acd5bd44b58cd67041a765f91f28fba13796ee9e8f  petfeeder.elf
+9adaa7ab4dc4c2d6cde385a60a5f8938ff5bbfb4de39c1420bd01c843e309cd5  petfeeder.map
+6a038b47a7d15350df210d1d9770f80eb7dd5a1842d4f1d9f6a643d5f4cdac79  sdkconfig
+app=3621616 factory_free=4570384
+CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=y
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+CONFIG_PETFEEDER_BOARD_DEPLOY=y
+CONFIG_PETFEEDER_SSD1309=y
+CONFIG_PETFEEDER_SENSE_IOT=y
+CONFIG_PETFEEDER_SENSE_IOT_FULL=y
+CONFIG_PETFEEDER_UART_ENVIRONMENT=y
+CONFIG_PETFEEDER_UART_ENV_STALE_MS=3500
+CONFIG_PETFEEDER_HX_RAW=y
+CONFIG_PETFEEDER_HX_CAL=y
+CONFIG_PETFEEDER_NETWORK=y
+CONFIG_PETFEEDER_ONENET=y
+CONFIG_PETFEEDER_ONENET_REPORT_MS=10000
+CONFIG_PETFEEDER_ONENET_ACTIVE_MS=1000
+CONFIG_PETFEEDER_SSD1309_ROTATION=0
+CONFIG_PETFEEDER_DISPLAY_UTC_MINUTES=480
+CONFIG_PETFEEDER_TIME_SERVICE=y
+CONFIG_PETFEEDER_NTP_SERVER="pool.ntp.org"
+CONFIG_PETFEEDER_NTP_FALLBACK=""
+CONFIG_PETFEEDER_TIME_MAX_AGE_S=86400
+│ DIRAM               │       196183 │     57.4 │         145577 │        341760 │
+│    .bss             │        47944 │    14.03 │                │               │
+│    .data            │        32588 │     9.54 │                │               │
+42140b18 T esp_mqtt_client_start
+4218ff80 T esp_wifi_start
+421381a0 T petfeeder::peripheral::start()
+4213dfbc T petfeeder::system_state::publish_weight(petfeeder::system_state::WeightState const&)
+4213a83c T petfeeder::time_service::start()
+4200e9d4 T petfeeder::environment_uart::start()
+421367b0 T petfeeder::hx711::start()
+4213c1b0 T petfeeder::onenet::start()
+4200eca0 T petfeeder::vision::start()
+42139ea8 T petfeeder::network::start()
+No VIS03/behavior, servo/bench, controller/dispense or LEDC channel/MCPWM capture setup symbols
+Coordination follow-up (supersedes initial C/A snapshot above)
+d5a98e77aa56081ac4790a7d4559ea12b03b19f3 fd28056ba270719f823cb95364a09fd6d8bbeee7 feat(firmware): gate read-only Deploy dual-scale OneNET profiles and trace application replies
+2911b039535fe72d674530b185b3e892daedf753 20acefeff0cd5993e4a4f9412be73d34c8edd992 Track boot-scoped actuator transactions, STOP outcomes and D ledger recovery
+f6dc4ca5367fdc4c68d230c6ce9b73207b6013cd 54ec0e2467f02dc313047174778a90ebcd742033 feat(vision): verify W1 FIELD archives and compare causal offline replay with frozen C++
+B/C host union: firmware/petfeeder/tests/CMakeLists.txt both append
+47/49 Test #47: r3_interlock_dry_1 ...............   Passed    0.00 sec
+      Start 48: native_sense_iot
+48/49 Test #48: native_sense_iot .................   Passed    0.00 sec
+      Start 49: native_behavior
+49/49 Test #49: native_behavior ..................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 49
+
+Total Test time (real) =   1.92 sec
+A 2911b03 + D 2282a88 + B 081bd3b/54ec0e2
+SIMULATION boot=7 business=42 command=9 ticket=1 candidate_us=1500 estimated=1 verified=0 rail=UNKNOWN motion=UNKNOWN review=1
+PASS SIMULATION states/actions/events/duplicate/stop/fault/timeout/stale/review
+PASS SIMULATION transactions: IDs/replay/retention, STOP races, ACK/execution/STOP/query deadlines, boot and evidence
+PASS SIMULATION D ledger restart: pending, no replay, zero rejected, audited upper bound
+PASS SIMULATION original dispense ACK boundary 249/250 ms
+PASS SIMULATION ServoState STOP projection and retained original ACK
+PASS SIMULATION feeding -> dispense -> Adapter -> Mock, ticket and ledger 10000 mg
+vis03
+PASS raw/fusion separation, snapshot reads, frame mismatch, rules A+B, expiry, stale, revision, camera failure, ACT06 status, transaction IDs
+vis04-manual
+PASS raw/fusion separation, snapshot reads, frame mismatch, rules A+B, expiry, stale, revision, camera failure, ACT06 status, transaction IDs
+vis04-standalone
+PASS raw/fusion separation, snapshot reads, frame mismatch, rules A+B, expiry, stale, revision, camera failure, ACT06 status, transaction IDs
+PASS D02: 13-byte chunks, 7 D1 pairs, 7 B3, 7 B3X, byte-identical rx.bin, 2 simulated drops, no D1 behavior inferred
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.106s
+
+OK
+vis03
+00000000 00000048 B actuator_bytes
+         U memcpy
+00000096 00000112 B report_bytes
+00000048 00000048 B view_bytes
+00000000 00000116 T sample(petfeeder::system_state::VisionSnapshot const&)
+         U petfeeder::vis03::read()
+firmware/petfeeder/build/coord/run3/layout.cpp:3:14:petfeeder::integration::VisionReport sample(const petfeeder::system_state::VisionSnapshot&)	80	static
+standalone
+00000000 00000048 B actuator_bytes
+         U memcpy
+00000096 00000112 B report_bytes
+00000048 00000048 B view_bytes
+00000000 00000116 T sample(petfeeder::system_state::VisionSnapshot const&)
+         U petfeeder::vis03::read()
+firmware/petfeeder/build/coord/run3/layout.cpp:3:14:petfeeder::integration::VisionReport sample(const petfeeder::system_state::VisionSnapshot&)	80	static
+PASS incompatible VIS03 standalone configuration rejected
+C d5a98e7 / independent builds from clean clone
+{
+  "profile": "CORE",
+  "classification": "OFFLINE_NO_CREDENTIALS",
+  "deployment_approved": false,
+  "git": "d5a98e77aa56081ac4790a7d4559ea12b03b19f3",
+  "dirty": false,
+  "idf": "ESP-IDF v5.5.4",
+  "compiler": "14.2.0",
+  "chip": "esp32s3",
+CORE offline {'file': 'petfeeder.bin', 'bytes': 959920, 'sha256': '5cd08ba16ee9ad3b2b315b8015bd0b61d62e37d8980ff445bccd02e27071fac7'} 7232080
+{
+  "profile": "FULL",
+  "classification": "OFFLINE_NO_CREDENTIALS",
+  "deployment_approved": false,
+  "git": "d5a98e77aa56081ac4790a7d4559ea12b03b19f3",
+  "dirty": false,
+  "idf": "ESP-IDF v5.5.4",
+  "compiler": "14.2.0",
+  "chip": "esp32s3",
+FULL offline {'file': 'petfeeder.bin', 'bytes': 3621600, 'sha256': 'fc421b0651e12eccbdb9c061dfd10fde474b9ba8e47d1b8ca8cbcf8e48fcbaf2'} 4570400
+w2-offline-CORE
+5cd08ba16ee9ad3b2b315b8015bd0b61d62e37d8980ff445bccd02e27071fac7  petfeeder.bin
+46a39c8337fe5f7251c23a988711db1dd854bf8821f15a458a6bc18d67b977fa  petfeeder.elf
+fdda3ef0414cecc6439154f1c027bf31a660a3057a7210976b92683888b3ba3a  petfeeder.map
+e2fce20c56bd0144e0608eee3e5d993fe05868126bc5e2a479d45cc766e0a5a9  sdkconfig
+app=959920 factory_free=7232080
+CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=y
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+CONFIG_PETFEEDER_BOARD_DEPLOY=y
+CONFIG_PETFEEDER_SSD1309=y
+CONFIG_PETFEEDER_SENSE_IOT=y
+CONFIG_PETFEEDER_UART_ENVIRONMENT=y
+CONFIG_PETFEEDER_UART_ENV_STALE_MS=3500
+CONFIG_PETFEEDER_HX_RAW=y
+CONFIG_PETFEEDER_HX_CAL=y
+CONFIG_PETFEEDER_NETWORK=y
+CONFIG_PETFEEDER_ONENET=y
+CONFIG_PETFEEDER_ONENET_REPORT_MS=10000
+CONFIG_PETFEEDER_ONENET_ACTIVE_MS=1000
+CONFIG_PETFEEDER_SSD1309_ROTATION=0
+CONFIG_PETFEEDER_DISPLAY_UTC_MINUTES=480
+CONFIG_PETFEEDER_TIME_SERVICE=y
+CONFIG_PETFEEDER_NTP_SERVER="pool.ntp.org"
+CONFIG_PETFEEDER_NTP_FALLBACK=""
+CONFIG_PETFEEDER_TIME_MAX_AGE_S=86400
+Total image size: 959811 bytes (.bin may be padded larger)
+Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size.
+│ DIRAM               │       151743 │     44.4 │         190017 │        341760 │
+│    .bss             │        31776 │      9.3 │                │               │
+│    .data            │        22360 │     6.54 │                │               │
+42019828 T esp_mqtt_client_start
+42067a1c T esp_wifi_start
+420115b0 T petfeeder::peripheral::start()
+420171f8 T petfeeder::system_state::publish_weight(petfeeder::system_state::WeightState const&)
+42013bd4 T petfeeder::time_service::start()
+4200f334 T petfeeder::environment_uart::start()
+4200fbec T petfeeder::hx711::start()
+420154f4 T petfeeder::onenet::start()
+42013254 T petfeeder::network::start()
+No VIS03/behavior, servo/bench, controller/dispense or LEDC channel/MCPWM capture setup symbols
+w2-offline-FULL
+fc421b0651e12eccbdb9c061dfd10fde474b9ba8e47d1b8ca8cbcf8e48fcbaf2  petfeeder.bin
+1a3658d34387541bb04f2e6c3b249fa3cf7f80674644e747c83056a6639395ac  petfeeder.elf
+40e18d880e972f1e31ff25b31bc8d34b650cd113d31b434577dceb590bd0c480  petfeeder.map
+6a038b47a7d15350df210d1d9770f80eb7dd5a1842d4f1d9f6a643d5f4cdac79  sdkconfig
+app=3621600 factory_free=4570400
+CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=y
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+CONFIG_PETFEEDER_BOARD_DEPLOY=y
+CONFIG_PETFEEDER_SSD1309=y
+CONFIG_PETFEEDER_SENSE_IOT=y
+CONFIG_PETFEEDER_SENSE_IOT_FULL=y
+CONFIG_PETFEEDER_UART_ENVIRONMENT=y
+CONFIG_PETFEEDER_UART_ENV_STALE_MS=3500
+CONFIG_PETFEEDER_HX_RAW=y
+CONFIG_PETFEEDER_HX_CAL=y
+CONFIG_PETFEEDER_NETWORK=y
+CONFIG_PETFEEDER_ONENET=y
+CONFIG_PETFEEDER_ONENET_REPORT_MS=10000
+CONFIG_PETFEEDER_ONENET_ACTIVE_MS=1000
+CONFIG_PETFEEDER_SSD1309_ROTATION=0
+CONFIG_PETFEEDER_DISPLAY_UTC_MINUTES=480
+CONFIG_PETFEEDER_TIME_SERVICE=y
+CONFIG_PETFEEDER_NTP_SERVER="pool.ntp.org"
+CONFIG_PETFEEDER_NTP_FALLBACK=""
+CONFIG_PETFEEDER_TIME_MAX_AGE_S=86400
+Total image size: 3621491 bytes (.bin may be padded larger)
+Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size.
+│ DIRAM               │       196183 │     57.4 │         145577 │        341760 │
+│    .bss             │        47944 │    14.03 │                │               │
+│    .data            │        32588 │     9.54 │                │               │
+42140b18 T esp_mqtt_client_start
+4218ff80 T esp_wifi_start
+421381a0 T petfeeder::peripheral::start()
+4213dfbc T petfeeder::system_state::publish_weight(petfeeder::system_state::WeightState const&)
+4213a83c T petfeeder::time_service::start()
+4200e9d4 T petfeeder::environment_uart::start()
+421367b0 T petfeeder::hx711::start()
+4213c1b0 T petfeeder::onenet::start()
+4200eca0 T petfeeder::vision::start()
+42139ea8 T petfeeder::network::start()
+No VIS03/behavior, servo/bench, controller/dispense or LEDC channel/MCPWM capture setup symbols
