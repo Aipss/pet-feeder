@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>宠物观察 · 独立盲标</title>
+<style>body{font:16px system-ui;color:#173649;max-width:950px;margin:32px auto;padding:0 20px}main{display:grid;grid-template-columns:1.4fr 1fr;gap:28px}img{max-width:100%;max-height:60vh}input,select,button{display:block;margin:6px 0 14px;padding:8px;border-radius:6px;border:1px solid #8aa}button{background:#006d65;color:white}p{line-height:1.6}</style>
+<h2>宠物观察 · 独立盲标</h2>
+<p>选择本地原始图片。仅记录眼睛可见的行为。无法辨认是否吞咽或持续取食时选 UNCERTAIN。无宠物背景单独记录。不要使用带框、重量或预测叠字的图片。关闭页面前导出。</p>
+<input id="files" type="file" accept="image/jpeg,image/png" multiple>
+<main><section><h3 id="step"></h3><img id="pic" alt="待标注原图"></section><section>
+标注人<input id="who">动物编号<input id="animal">场景编号<input id="scene">证据类型<select id="type"><option></option><option>REAL_PET</option><option>REAL_SCENE</option><option>UNVERIFIED</option><option>SCREEN_STIMULUS</option><option>PRINTED_PHOTO</option></select>
+行为<select id="label"><option></option><option>EATING</option><option>NOT_EATING</option><option>NO_PET</option><option>UNCERTAIN</option><option>EXCLUDE</option></select>
+判断依据<input id="reason"><button id="next">记录并下一张</button><button id="save">导出本地 CSV</button></section></main>
+<script>
+const el=id=>document.getElementById(id), val=id=>el(id).value.trim();
+let queue=[],i=0,records=[],url;
+function show(){
+ if(url) URL.revokeObjectURL(url);
+ el('step').textContent=i===queue.length?'已完成，请导出':(i+1)+' / '+queue.length;
+ if(i<queue.length)el('pic').src=url=URL.createObjectURL(queue[i].f);
+ else el('pic').removeAttribute('src');
+ for(const k of ['type','label','reason'])el(k).value='';
+}
+el('files').onchange=async e=>{
+ if(!crypto.subtle)return alert('请使用支持本地安全摘要的现代浏览器');
+ queue=[];records=[];i=0;
+ for(const f of e.target.files){
+ const bytes=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());
+ const id=Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,18);
+ if(!queue.some(q=>q.id===id))queue.push({id,f});
+ }
+ queue.sort((x,y)=>x.id.localeCompare(y.id));show();
+};
+el('next').onclick=()=>{
+ if(i>=queue.length)return;
+ if(!val('label')||!val('type')||!val('who')||!val('reason'))return alert('请填写判断、证据、标注人和依据');
+ records.push([queue[i].id,val('animal'),val('scene'),'',val('who'),val('reason'),val('label'),val('type'),'','test']);i++;show();
+};
+el('save').onclick=()=>{
+ const lines=['sample_id,animal_id,scene_id,source_video_id,annotator,annotation_reason,independent_label,evidence_type,lux,split'];
+ for(const r of records)lines.push(r.map(x=>'"'+x.replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(','));
+ const a=document.createElement('a');a.download='labels.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'}));a.click();
+};
+</script></html>
