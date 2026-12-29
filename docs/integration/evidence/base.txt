@@ -1,0 +1,87 @@
+ESP-IDF v5.5.4
+managed_components/espressif__esp-dl/dl/base/dl_base_attention.cpp:430:15: warning: unused variable 'n_k_tiles' [-Wunused-variable]
+managed_components/espressif__esp-dl/dl/base/dl_base_attention.cpp:431:15: warning: unused variable 'v_tile_stride' [-Wunused-variable]
+managed_components/espressif__esp-dl/dl/base/dl_base_rotary_embedding.cpp:326:16: warning: unused variable 'simd_shape_ok' [-Wunused-variable]
+  model_name     : espdet_pico_224_224_cat.espdl
+  model_name     : espdet_pico_224_224_dog.espdl
+NOTICE: [1/8] espressif/cat_detect (0.3.1)
+NOTICE: [2/8] espressif/dl_fft (0.8.0)
+NOTICE: [3/8] espressif/dog_detect (0.2.1)
+NOTICE: [4/8] espressif/esp-dl (3.3.15)
+NOTICE: [5/8] espressif/esp32-camera (2.2.0)
+NOTICE: [6/8] espressif/esp_jpeg (1.3.2)
+NOTICE: [7/8] espressif/esp_new_jpeg (1.0.2)
+NOTICE: [8/8] idf (5.5.4)
+petfeeder.bin binary size 0x2d34f0 bytes. Smallest app partition is 0x7d0000 bytes. 0x4fcb10 bytes (64%) free.
+                            Memory Type Usage Summary
+┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Memory Type/Section ┃ Used [bytes] ┃ Used [%] ┃ Remain [bytes] ┃ Total [bytes] ┃
+┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ Flash Code          │      1711912 │          │                │               │
+│    .text            │      1711912 │          │                │               │
+│ Flash Data          │      1137468 │          │                │               │
+│    .rodata          │      1137212 │          │                │               │
+│    .appdesc         │          256 │          │                │               │
+│ DIRAM               │       145247 │     42.5 │         196513 │        341760 │
+│    .text            │        85839 │    25.12 │                │               │
+│    .bss             │        32104 │     9.39 │                │               │
+│    .data            │        26276 │     7.69 │                │               │
+│    .vectors         │         1028 │      0.3 │                │               │
+│ RTC SLOW            │           32 │     0.39 │           8160 │          8192 │
+│    .force_slow      │           32 │     0.39 │                │               │
+│ RTC FAST            │           24 │     0.29 │           8168 │          8192 │
+│    .rtc_reserved    │           24 │     0.29 │                │               │
+└─────────────────────┴──────────────┴──────────┴────────────────┴───────────────┘
+Total image size: 2962555 bytes (.bin may be padded larger)
+Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size.
+63b03aa208d561a9eebc3af52ab8a940a8cf70492f63cca12c58b19b199417bc  firmware/petfeeder/build/vis03-target/petfeeder.bin
+1ae1a30e7ed200aab582e5d95eaab72f6677e91642e85b8ad4e2704e4b9b8271  firmware/petfeeder/build/vis03-target/petfeeder.elf
+0081ad9f402785199ae371371d9492ac61c9f77a9520280ad4135309bcaaae2e  firmware/petfeeder/build/vis03-target/partition_table/partition-table.bin
+bin=2962672 factory_free=5229328
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=16384
+CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+CONFIG_ESP_CONSOLE_UART=y
+CONFIG_ESP_CONSOLE_UART_NUM=0
+CONFIG_ESP_CONSOLE_ROM_SERIAL_PORT_NUM=0
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
+CONFIG_ESP_INT_WDT=y
+CONFIG_ESP_INT_WDT_TIMEOUT_MS=300
+CONFIG_ESP_INT_WDT_CHECK_CPU1=y
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_INIT=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=40
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=y
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=y
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=10
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=32
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=32
+CONFIG_ESP_WIFI_TASK_PINNED_TO_CORE_0=y
+CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN=16384
+CONFIG_MBEDTLS_SSL_OUT_CONTENT_LEN=4096
+CONFIG_PETFEEDER_BOARD_DEPLOY=y
+CONFIG_PETFEEDER_SSD1309=y
+CONFIG_PETFEEDER_UART_ENVIRONMENT=y
+CONFIG_PETFEEDER_UART_ENV_STALE_MS=3500
+CONFIG_PETFEEDER_HX_RAW=y
+CONFIG_PETFEEDER_HX_CAL=y
+CONFIG_PETFEEDER_SSD1309_ROTATION=0
+CONFIG_PETFEEDER_DISPLAY_UTC_MINUTES=480
+CONFIG_ESPDET_PICO_224_224_CAT=y
+CONFIG_ESPDET_PICO_224_224_DOG=y
+CONFIG_CAMERA_TASK_STACK_SIZE=4096
+CONFIG_CAMERA_CORE0=y
+CONFIG_CAMERA_DMA_BUFFER_SIZE_MAX=32768
+CONFIG_CAMERA_JPEG_MODE_FRAME_SIZE_AUTO=y
+CONFIG_ESP_TASK_WDT=y
+4200c1dc T app_main
+4200c78c T demo_start()
+42136108 T petfeeder::peripheral::start()
+4200d06c T petfeeder::environment_uart::start()
+42134810 T petfeeder::hx711::start()
+4200d708 T petfeeder::vis03::emit(unsigned long, unsigned int, long long, long long, long long, long long, long long)
+4200d6ec T petfeeder::vis03::start()
+4200d338 T petfeeder::vision::start()
+4200e860 T petfeeder::behavior::Tracker::update(petfeeder::behavior::Input const&, bool)
+No servo/bench/feeding::Controller/dispense implementations or LEDC channel/MCPWM capture setup symbols

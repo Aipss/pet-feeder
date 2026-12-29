@@ -1,0 +1,263 @@
+CTest / Release
+ 1/48 Test  #1: native_core ......................   Passed    0.00 sec
+ 2/48 Test  #2: python_cpp_parity ................   Passed    0.09 sec
+ 3/48 Test  #3: native_weight ....................   Passed    0.00 sec
+ 4/48 Test  #4: native_peripheral ................   Passed    0.00 sec
+ 5/48 Test  #5: native_servo .....................   Passed    0.00 sec
+ 6/48 Test  #6: native_dispense ..................   Passed    0.00 sec
+ 7/48 Test  #7: native_feeding ...................   Passed    0.00 sec
+ 8/48 Test  #8: native_network_time ..............   Passed    0.00 sec
+ 9/48 Test  #9: native_onenet ....................   Passed    0.00 sec
+10/48 Test #10: native_board_safety ..............   Passed    0.00 sec
+11/48 Test #11: native_ssd1309 ...................   Passed    0.00 sec
+12/48 Test #12: board_config_guard ...............   Passed    1.72 sec
+13/48 Test #13: deploy_probe .....................   Passed    0.00 sec
+14/48 Test #14: native_uart_environment ..........   Passed    0.00 sec
+15/48 Test #15: deploy_dashboard .................   Passed    0.00 sec
+16/48 Test #16: servo_inhibit ....................   Passed    0.00 sec
+17/48 Test #17: servo_bench ......................   Passed    0.00 sec
+18/48 Test #18: power_only .......................   Passed    0.00 sec
+19/48 Test #19: r2_dispatch_dry_0 ................   Passed    0.00 sec
+20/48 Test #20: r2_dispatch_dry_1 ................   Passed    0.01 sec
+21/48 Test #21: r2_ownership .....................   Passed    0.03 sec
+22/48 Test #22: r3_normal_dry_0 ..................   Passed    0.00 sec
+23/48 Test #23: r3_delayed_dry_0 .................   Passed    0.00 sec
+24/48 Test #24: r3_stuck_dry_0 ...................   Passed    0.00 sec
+25/48 Test #25: r3_rebound_dry_0 .................   Passed    0.00 sec
+26/48 Test #26: r3_latch_dry_0 ...................   Passed    0.00 sec
+27/48 Test #27: r3_config_dry_0 ..................   Passed    0.00 sec
+28/48 Test #28: r3_gpio2_dry_0 ...................   Passed    0.00 sec
+29/48 Test #29: r3_hold_dry_0 ....................   Passed    0.00 sec
+30/48 Test #30: r3_rtc_dry_0 .....................   Passed    0.00 sec
+31/48 Test #31: r3_lease_dry_0 ...................   Passed    0.00 sec
+32/48 Test #32: r3_disconnect_dry_0 ..............   Passed    0.00 sec
+33/48 Test #33: r3_live_dry_0 ....................   Passed    0.00 sec
+34/48 Test #34: r3_interlock_dry_0 ...............   Passed    0.00 sec
+35/48 Test #35: r3_normal_dry_1 ..................   Passed    0.00 sec
+36/48 Test #36: r3_delayed_dry_1 .................   Passed    0.00 sec
+37/48 Test #37: r3_stuck_dry_1 ...................   Passed    0.00 sec
+38/48 Test #38: r3_rebound_dry_1 .................   Passed    0.00 sec
+39/48 Test #39: r3_latch_dry_1 ...................   Passed    0.00 sec
+40/48 Test #40: r3_config_dry_1 ..................   Passed    0.00 sec
+41/48 Test #41: r3_gpio2_dry_1 ...................   Passed    0.00 sec
+42/48 Test #42: r3_hold_dry_1 ....................   Passed    0.00 sec
+43/48 Test #43: r3_rtc_dry_1 .....................   Passed    0.00 sec
+44/48 Test #44: r3_lease_dry_1 ...................   Passed    0.00 sec
+45/48 Test #45: r3_disconnect_dry_1 ..............   Passed    0.00 sec
+46/48 Test #46: r3_live_dry_1 ....................   Passed    0.00 sec
+47/48 Test #47: r3_interlock_dry_1 ...............   Passed    0.00 sec
+48/48 Test #48: native_behavior ..................   Passed    0.00 sec
+100% tests passed, 0 tests failed out of 48
+Total Test time (real) =   2.02 sec
+VIS03 mock
+Counter({'frames': 7, 'reported_drops': 2, 'missing_records': 2, 'missing_frames': 2, 'reused_bowl': 1, 'failures': 1, 'd1': 0, 'legacy': 0})
+PASS
+D01 simulation
+patching file build/flap_port.hpp
+PASS normal accept None
+PASS normal ('Target', 2, 0, 1)
+PASS exact accept None
+PASS exact ('Target', 1, 0, 1)
+PASS slight accept None
+PASS slight ('Target', 1, 0, 1)
+PASS under accept None
+PASS under ('NoFlow', 2, 0, 0)
+PASS excess accept None
+PASS excess ('OverTarget', 1, 0, 0)
+PASS lost accept None
+PASS lost ('Imbalance', 1, 0, 0)
+PASS added accept None
+PASS added ('Imbalance', 1, 0, 0)
+PASS touchB accept None
+PASS touchB ('OverTarget', 1, 0, 0)
+PASS touchH accept None
+PASS touchH ('Imbalance', 1, 0, 0)
+PASS mismatch accept None
+PASS mismatch ('Imbalance', 1, 0, 0)
+PASS invalid accept None
+PASS invalid ('WeightInvalid', 1, 0, 0)
+PASS stale accept None
+PASS stale ('WeightInvalid', 1, 0, 0)
+PASS future accept None
+PASS future ('WeightInvalid', 1, 0, 0)
+PASS skew accept None
+PASS skew ('WeightInvalid', 1, 0, 0)
+PASS rollback accept None
+PASS rollback ('InvalidTime', 1, 0, 0)
+PASS unstable accept None
+PASS unstable ('SettleTimeout', 1, 0, 0)
+PASS noack accept None
+PASS noack ('ServoFault', 0, 0, 0)
+PASS unknown accept None
+PASS unknown ('CloseFailed', 1, 0, 0)
+PASS unknown old Duplicate
+PASS unknown replay Duplicate
+PASS unknown fresh Uncertain
+PASS midLatch accept None
+PASS midLatch ('ServoFault', 1, 0, 0)
+PASS reset accept None
+PASS reset ('Restart', 1, 0, 0)
+PASS reset old Session
+PASS reset replay Duplicate
+PASS reset fresh Recovery
+PASS late accept None
+PASS late ('TransactionTimeout', 1, 0, 0)
+PASS silent accept None
+PASS silent ('Timeout', 0, 0, 0)
+PASS limit accept None
+PASS limit ('OpenBudget', 3, 0, 0)
+PASS lowOut accept None
+PASS lowOut ('NoFlow', 2, 0, 0)
+PASS lowEdge accept None
+PASS lowEdge ('Target', 1, 0, 1)
+PASS lowIn accept None
+PASS lowIn ('Target', 1, 0, 1)
+PASS highIn accept None
+PASS highIn ('Target', 1, 0, 1)
+PASS highEdge accept None
+PASS highEdge ('Target', 1, 0, 1)
+PASS highOut accept None
+PASS highOut ('OverTarget', 1, 0, 0)
+PASS remote accept None
+PASS remote retry Duplicate
+PASS remote busy Busy
+PASS remote ('Target', 1, 0, 1)
+PASS remote old Session
+PASS remote replay Duplicate
+PASS remote fresh Cooldown
+PASS order ['None', 'Conflict', 'Conflict', 'Conflict']
+PASS conflict ('Target', 1, 0, 1)
+PASS vision accept None
+PASS vision retry Duplicate
+PASS vision busy Busy
+PASS vision ('Target', 1, 0, 1)
+PASS schedule accept None
+PASS schedule retry Duplicate
+PASS schedule busy Busy
+PASS schedule ('Target', 1, 0, 1)
+PASS schedule old Session
+PASS schedule replay Duplicate
+PASS schedule fresh Cooldown
+PASS deny_invalid Weight
+PASS deny_stale Weight
+PASS deny_skew Weight
+PASS deny_missing Servo
+PASS deny_latch Dispense
+PASS deny_expired Expired
+PASS deny_large Invalid
+PASS deny_zero Invalid
+PASS deny_units Invalid
+PASS deny_bad Invalid
+PASS targets 5, 12.5, 20 g
+PASS 9 malformed, clock, schedule and vision guards
+PASS stale immediately before top-up
+PASS VIS01 ['candidate_only', 'candidate_only', 'candidate_only', 'absent', 'invalid', 'invalid']
+PASS C01 manual, schedule, retry, mode, target, session, expiry
+SIMULATION only. Historical demo skipped. Supply both local logs to enable.
+D02 synthetic + optional R3 offline
+test_abort_reject (field_test.Trials) ... ok
+test_boundary (field_test.Trials) ... ok
+test_device_fault (field_test.Trials) ... ok
+test_e2 (field_test.Trials) ... ok
+test_five (field_test.Trials) ... ok
+test_frozen (field_test.Trials) ... ok
+test_imbalance (field_test.Trials) ... ok
+test_interrupted (field_test.Trials) ... ok
+test_invalid (field_test.Trials) ... ok
+test_low (field_test.Trials) ... ok
+test_missing_endpoint (field_test.Trials) ... ok
+test_missing_field (field_test.Trials) ... ok
+test_natural (field_test.Trials) ... ok
+test_r3 (field_test.Trials) ... ok
+test_rollback (field_test.Trials) ... ok
+test_serial (field_test.Trials) ... ok
+test_single (field_test.Trials) ... ok
+test_skew (field_test.Trials) ... ok
+test_span (field_test.Trials) ... ok
+test_split (field_test.Trials) ... ok
+test_timeout (field_test.Trials) ... ok
+test_touch (field_test.Trials) ... ok
+test_unknown_rev (field_test.Trials) ... ok
+test_wrong_rev (field_test.Trials) ... ok
+test_excluded_touch (sense_test.SenseTest) ... ok
+test_pin (sense_test.SenseTest) ... ok
+test_transfer (sense_test.SenseTest) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.105s
+
+OK
+C04 with D01 host, VIS02 synthetic and Node
+test_history_and_cloud (tests.test_c02.Integration) ... ok
+test_paths (tests.test_c02.Integration) ... ok
+test_auth (tests.test_c02.Live) ... ok
+test_concurrent (tests.test_c02.Live) ... ok
+test_errors (tests.test_c02.Live) ... ok
+test_get (tests.test_c02.Live) ... ok
+test_partial (tests.test_c02.Live) ... ok
+test_shapes (tests.test_c02.Live) ... ok
+test_weights (tests.test_c02.Live) ... ok
+test_no_server_after_failure (tests.test_entry.Entry) ... ok
+test_one_prompt_one_check (tests.test_entry.Entry) ... ok
+test_boundaries (tests.test_limits.Limits) ... ok
+test_capabilities (tests.test_limits.Limits) ... ok
+test_legacy (tests.test_limits.Limits) ... ok
+test_audit (tests.test_proxy.Checks) ... ok
+test_counters (tests.test_proxy.Checks) ... ok
+test_cutoff (tests.test_proxy.Checks) ... ok
+test_expire (tests.test_proxy.Checks) ... ok
+test_failure (tests.test_proxy.Checks) ... ok
+test_http (tests.test_proxy.Checks) ... ok
+test_invalid (tests.test_proxy.Checks) ... ok
+test_live_mapping (tests.test_proxy.Checks) ... ok
+test_lock (tests.test_proxy.Checks) ... ok
+test_mock (tests.test_proxy.Checks) ... ok
+test_replay (tests.test_proxy.Checks) ... ok
+test_reply (tests.test_proxy.Checks) ... ok
+test_restart (tests.test_proxy.Checks) ... ok
+test_schedule (tests.test_proxy.Checks) ... ok
+test_wechat_utc (tests.test_proxy.Checks) ... ok
+test_read_only (tests.test_vis02.Vision) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 2.005s
+
+OK
+HOST ok ACCEPTED_SIMULATED Target
+HOST expired EXPIRED Expired
+HOST latch REJECTED Dispense
+HOST invalid REJECTED Weight
+HOST missing REJECTED Servo
+HOST unstable FAILED SettleTimeout
+HOST noack FAILED ServoFault
+HOST schedule COMPLETED, repeated tick and manual ID dedup PASS
+PASS JSON / routes / JS syntax / bindings / wx.request / polling / timeout / confirmation / plans / history
+PASS LIVE validity, stale, missing, presence, offline, auth errors, no fallback, recovery, edit reset, chart slopes
+A/B/C/D contracts (C 2d5e5ba)
+A: rev400 profile3, rail unknown, no stopping proof, no action
+B: display only 10 synthetic events, no requests
+C: manual retry, plan duplicate, database reopen, unknown without top-up PASS
+W1 / test_w1.py / Fake only
+README.md: OK
+TEST.txt: OK
+W1.md: OK
+W1.patch: OK
+tools/d02/README.md: OK
+tools/d02/W1.md: OK
+tools/d02/check_fw.py: OK
+tools/d02/export_w1.py: OK
+tools/d02/field.py: OK
+tools/d02/pyserial-3.5-py2.py3-none-any.whl: OK
+tools/d02/test_field.py: OK
+tools/d02/test_w1.py: OK
+tools/d02/w1.py: OK
+tools/demo01/data.py: OK
+IDF env esptool 4.14.0
+TypeError: Fake.flash_defl_begin() got an unexpected keyword argument 'encrypted_write'
+build/w1-deps esptool 4.9.0
+boot actual bootloader or DIO/80MHz/16MB mismatch
+partition actual partition mismatch
+old installed rev400 app differs; no write
+disk [Errno 17] File exists: 'TEMP/disk/nvs.bin'
+after post-write verification failed at 0xa000
+PASS virtual flash 6 cases

@@ -1,0 +1,52 @@
+2026-12-30 before Task 00 commit
+git ls-remote --heads pet (SSH github.com/Aipss/pet-feeder)
+5b5f4718c7ddb30beb168c4ca5bf246eaf944b7d refs/heads/main
+.                                             5b5f471 [main]
+./handoff/20261229/C/C02L_20261230_004847/wt  fd28056 [task-c/iot]
+./handoff/20261230/D/D02_20261230_010218/wt   2282a88 [task-d-feeding]
+./logs/act05-worktree                         c43e69e [task-a-actuator]
+./logs/int01a-wt                              081bd3b [task-00/integration]
+refs/heads/main 5b5f4718c7ddb30beb168c4ca5bf246eaf944b7d
+refs/heads/task-00/integration 081bd3bc4268980562fe20fa5d2c93c455711a2d
+refs/heads/task-a-actuator c43e69ed12f505d12bef4d8dd0a17870a0937ec7
+refs/heads/task-b/vis03-runtime 081bd3bc4268980562fe20fa5d2c93c455711a2d
+refs/heads/task-c/iot fd28056ba270719f823cb95364a09fd6d8bbeee7
+refs/heads/task-d-feeding 2282a88e9f49d1ede2c3af70fbfa8e50227b8b4d
+refs/remotes/pet/main 5b5f4718c7ddb30beb168c4ca5bf246eaf944b7d
+task-a-actuator
+5b5f4718c7ddb30beb168c4ca5bf246eaf944b7d
+0	2
+c43e69e Restore PCB battery B profile and add read-only ACT05-R1 Windows preflight
+58bbbe7 Prepare ACT05 supervised servo client for switched external power
+ 8 files changed, 580 insertions(+), 1 deletion(-)
+task-b/vis03-runtime
+5b5f4718c7ddb30beb168c4ca5bf246eaf944b7d
+0	2
+081bd3b feat(vision): integrate read-only SENSE fusion and offline synchronized replay
+458fe41 feat(vision): add read-only bowl and ROI behavior rules with bounded host tests
+ 25 files changed, 1529 insertions(+)
+task-c/iot
+5b5f4718c7ddb30beb168c4ca5bf246eaf944b7d
+0	6
+fd28056 feat(iot): align LIVE port, show property freshness and label VIS02 rule outputs
+2d5e5ba feat(iot): integrate verified WeChat UI and D01 simulation feedback
+ed6466e feat(iot): support local D01 host integration and single-prompt LIVE checks
+0e7fcc6 fix(iot): align feeding limits with D01
+a63daea feat(iot): validate OneNET product authorization and integrate D01 offline host
+8fa4c83 feat(iot): add OneNET proxy and WeChat mini program
+ 55 files changed, 2491 insertions(+)
+task-d-feeding
+5b5f4718c7ddb30beb168c4ca5bf246eaf944b7d
+0	3
+2282a88 fix(feeding): span stable D1 endpoints across 400 ms reports
+271e758 feat(feeding): validate weight estimation and prepare manual transfer collection
+d72adfa feat(feeding): integrate D01 offline controller tests and demo tooling
+ 27 files changed, 1452 insertions(+)
+458fe41885ce69b15fe1d4a9d7b96d87b8cd1b09
+73154a96b2c470f4f0828b3b06925c51b5f9a68b27904197bfee1b93fb850ae0  ../act06-input/PetFeeder-W1-rev400.zip
+c43e69e 081bd3b shared paths: []
+c43e69e fd28056 shared paths: []
+c43e69e 2282a88 shared paths: []
+081bd3b fd28056 shared paths: []
+081bd3b 2282a88 shared paths: []
+fd28056 2282a88 shared paths: []
