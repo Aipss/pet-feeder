@@ -1,11 +1,11 @@
-import json, os, math, time
+import json, math, time
 from pathlib import Path
 from datetime import datetime
-from urllib.parse import urlencode
-from http.client import HTTPSConnection
+from .cloud import query, CloudError
 from .store import CN, now
 
 ROWS = json.loads((Path(__file__).resolve().parents[1]/'fixtures/s14r.json').read_text())
+WEIGHTS = json.loads((Path(__file__).resolve().parents[1]/'fixtures/weights.json').read_text())
 START = time.monotonic()
 FIELDS = {'bowl_weight_g':('bowl_weight_valid',-100000,100000),
           'hopper_weight_g':('hopper_weight_valid',-100000,100000),
@@ -13,49 +13,47 @@ FIELDS = {'bowl_weight_g':('bowl_weight_valid',-100000,100000),
           'humidity_rh':('environment_valid',0,100)}
 FLAGS = {'fault_active','vision_valid','environment_valid','bowl_weight_valid','hopper_weight_valid','pet_present'}
 
-def query():
-    args = urlencode(dict(product_id=os.environ['ONENET_PRODUCT_ID'],
-                          device_name=os.environ['ONENET_DEVICE_NAME']))
-    auth = os.environ['ONENET_AUTHORIZATION']
-    conn = HTTPSConnection('iot-api.heclouds.com', timeout=5)
-    try:
-        conn.request('GET','/thingmodel/query-device-property?'+args,headers={'authorization':auth})
-        r = conn.getresponse()
-        if r.status != 200:
-            raise ValueError
-        payload = json.loads(r.read(262144))
-        if payload['code'] != 0 or not isinstance(payload['data'],list):
-            raise ValueError
-        return payload['data']
-    finally:
-        conn.close()
-
 def live(rows,t):
-    values = {}
+    values={}
     for row in rows:
-        k = row['identifier']
+        k=row.get('identifier')
         if k not in FLAGS and k not in FIELDS:
             continue
-        if row.get('time') is None or row.get('value') is None:
+        try:
+            stamp=int(row.get('time'))
+        except (ValueError,TypeError,OverflowError):
             continue
-        stamp = int(row['time'])
-        if stamp < 10**12 or stamp>t.timestamp()*1000+5000:
+        if stamp<10**12 or stamp>t.timestamp()*1000+5000:
             continue
         if k not in values or stamp>values[k][0]:
-            values[k]=(stamp,row['value'])
-    stamp=max(v[0] for v in values.values())
-    # Only pair validity flags with readings from the same timestamp.
+            values[k]=(stamp,row.get('value'))
+    if not values:
+        raise CloudError('NO_SAMPLE')
+
+    def iso(ms):
+        return datetime.fromtimestamp(ms/1000,CN).isoformat()
     def flag(k):
-        ts,v=values.get(k,(None,None))
-        if ts==stamp:
-            return {'true':True,'1':True,'false':False,'0':False}.get(str(v).lower())
-    out=dict(timestamp=datetime.fromtimestamp(stamp/1000,CN).isoformat(),
-             stale=t.timestamp()-stamp/1000>30,fault_active=flag('fault_active'),
-             pet_present=flag('pet_present') if flag('vision_valid') else None)
+        v=values.get(k,(0,None))[1]
+        return {'true':True,'1':True,'false':False,'0':False}.get(str(v).lower())
+    def paired(k,gate):
+        return gate in values and flag(gate) and values[gate][0]==values[k][0]
+
+    stamps={k:iso(v[0]) for k,v in values.items()}
+    stale={k:t.timestamp()-v[0]/1000>30 for k,v in values.items()}
+    out=dict(timestamp=iso(max(v[0] for v in values.values())),reported_at=stamps,
+             stale=any(stale.values()),field_stale=stale,fault_active=flag('fault_active'),
+             reported_flags={k:flag(k) for k in FLAGS if k in values},
+             pet_present=flag('pet_present') if 'pet_present' in values
+                         and paired('pet_present','vision_valid') else None)
     for k,(gate,lo,hi) in FIELDS.items():
-        ts,v=values.get(k,(None,None))
-        if ts==stamp and flag(gate) and type(v) in (int,float,str):
-            n=float(v)
+        if k not in values or not paired(k,gate):
+            continue
+        v=values[k][1]
+        if type(v) in (int,float,str):
+            try:
+                n=float(v)
+            except (ValueError,OverflowError):
+                continue
             if math.isfinite(n) and lo<=n<=hi:
                 out[k]=n
     return out
@@ -70,6 +68,13 @@ def status(mode,store):
     out.update(dict.fromkeys(FIELDS))
     if mode=='LIVE':
         out.update(live(query(),now()))
+    elif mode=='REPLAY' and getattr(store,'weights',False):
+        f=WEIGHTS[int((time.monotonic()-START)/5)%len(WEIGHTS)]
+        out.update(session_id='D01-225210',data_source='D01_REAL_HISTORY',
+                   boot_ms=f['boot_ms'],frame=f['pair'],weights=f,accepted=None,submitted=None)
+        for k in ('hopper','bowl'):
+            if f['synchronized'] and f[k]['valid']:
+                out[k+'_weight_g']=f[k]['weight_g']
     elif mode=='REPLAY':
         frames=[r for r in ROWS if r['kind']=='vision']
         f=frames[int((time.monotonic()-START)/5)%len(frames)]

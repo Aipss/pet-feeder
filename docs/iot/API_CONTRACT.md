@@ -1,4 +1,4 @@
-# C01 HTTP v1
+# C02-L HTTP v1
 
 默认 http://127.0.0.1:8765，JSON UTF-8，写请求需 X-Pet: 1，正文至多 4096 字节。仅适用于可信本机，该标记无鉴权能力。成功 200，参数错误 400，缺标记 403，资源不存在 404，内部错误 500，数据源失败 502。错误对象含 source 和 error。业务拒绝为 HTTP 200 加 status。读取 LIVE 失败不会切换模式。
 
@@ -19,4 +19,6 @@
 
 Asia/Shanghai 使用现代固定 UTC+8。每 0.5 秒扫描当日计划，按 ID、日期、HH:mm 唯一，窗口 [0,window) 秒，过期跳过，编辑启用前的时刻不追补。next 为下一未来计划时刻。代理停止期间不保证触发。真实消耗需要经核实的称重、补粮和人工转移记录，图表只统计模拟受理目标。
 
-LIVE 仅向固定 HTTPS 主机 iot-api.heclouds.com 发 GET /thingmodel/query-device-property，参数 product_id、device_name，authorization 只在服务端注入，无重定向。按 code=0、data 数组及 identifier、value、time（Unix 毫秒）解析，最新可识别样本超过 30 秒标过期。无可用时间或返回异常报错。接口依据[查询示例](https://tencentcloud.csdn.net/69eaf4290a2f6a37c5a5c108.html)，待用授权响应验证。未调用设备服务或 MQTT。
+LIVE 固定 GET https://iot-api.heclouds.com/thingmodel/query-device-property，product_id、device_name 为查询参数，Authorization 仅在代理使用。code=0 且含可用数据时才返回监测结果。reported_at、field_stale、reported_flags 分别给出每项上报时间、是否过期与有效位。有效位和对应值要求同毫秒，不同通道可异时。timestamp 为最新识别属性上报时间，任一识别项超过 30 秒时 stale=true。connection 保持 UNKNOWN；10421 报错时返回 502、OFFLINE 和 error_code。详见 ONENET_LIVE_TEST.md。
+
+可选 --d01-weights 与 --d01-host 路径及新增 data_source、weights、d01 字段见 D01_INTEGRATION.md。启用主机时请求超过 20 g 被拒绝。默认 API 路由与 C01 相同。

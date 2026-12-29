@@ -22,6 +22,10 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/api/status':
                 try:
                     return data.status(mode,s)
+                except data.CloudError as e:
+                    code=str(e)
+                    return dict(self.error(502,'OneNET 查询失败 · '+code),error_code=code,
+                                connection='OFFLINE' if code=='OFFLINE' else 'UNKNOWN')
                 except Exception:
                     return self.error(502,'数据不可用，请检查只读授权、网络和属性时间戳')
             if path=='/api/schedules':
@@ -30,7 +34,7 @@ class Handler(BaseHTTPRequestHandler):
                 t=now().date()
                 return dict(days=[str(t-timedelta(days=i)) for i in range(6,-1,-1)],
                             events=s.events(True),photos=[],source=mode,
-                            telemetry=data.ROWS if mode=='REPLAY' else [])
+                            telemetry=(data.WEIGHTS if getattr(s,'weights',False) else data.ROWS) if mode=='REPLAY' else [])
             if path=='/api/events':
                 return s.events()
             if path.startswith('/api/requests/'):
@@ -99,8 +103,22 @@ if __name__=='__main__':
     a.add_argument('--db',default='demo.sqlite')
     a.add_argument('--window',type=int,default=60)
     a.add_argument('--fault',action='store_true')
+    a.add_argument('--prompt',action='store_true')
+    a.add_argument('--d01-weights',action='store_true')
+    a.add_argument('--d01-host',metavar='TRUSTED_SIM_DIR')
     p=a.parse_args()
+    if p.d01_weights and p.mode!='REPLAY' or p.d01_host and p.mode=='LIVE':
+        a.error('D01 history requires REPLAY, host requires REPLAY or MOCK')
+    if p.prompt:
+        if p.mode!='LIVE':
+            a.error('--prompt requires LIVE')
+        from .cloud import prompt
+        prompt()
     store=Store(p.db,window=p.window,fault=p.fault)
+    store.weights=p.d01_weights
+    if p.d01_host:
+        from .d01 import Host
+        store.host=Host(p.d01_host)
     stop=threading.Event()
     with make((p.host,p.port),p.mode,store) as server:
         thread=threading.Thread(target=schedule,args=(stop,store),daemon=True)

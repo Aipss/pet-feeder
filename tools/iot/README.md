@@ -1,6 +1,6 @@
-# PetFeeder C01 · 课程演示
+# PetFeeder C02-L · 课程演示
 
-从解压目录运行 Python 3.10+，仅标准库。Windows 详见仓库 docs/iot/WINDOWS_QUICKSTART.md（发布包内同名文件）。Linux 运行以下命令之一，Ctrl+C 退出。必须指定模式，默认仅监听 127.0.0.1。
+从仓库 tools/iot 或解压目录运行 Python 3.10+，仅标准库。Windows 详见仓库 docs/iot/WINDOWS_QUICKSTART.md（发布包内同名文件）。Linux 运行以下命令之一，Ctrl+C 退出。必须指定模式，默认仅监听 127.0.0.1。
 
 ```sh
 python3 -m backend.server --mode REPLAY
@@ -20,3 +20,5 @@ python -m tests.minute
 ```
 
 最后一项最多等待 70 秒，使用内存数据库。Python 用例仅绑定本机随机端口，不访问云端。指标脚本默认读取包内脱敏夹具，重写两个指标文件。字段与接口见 docs/iot。无构建步骤，无需 npm。
+
+新增 --mode LIVE --prompt 与 python3 -m backend.check --prompt 的终端隐藏授权。详见 ONENET_AUTH_RECOVERY.md。--mode REPLAY --d01-weights 只播放独立历史重量片段。Linux --d01-host 的可选主机对接参见 D01_INTEGRATION.md，未设置 D01_HOST 时自动跳过两项外部主机集成测试。

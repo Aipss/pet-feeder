@@ -1,6 +1,6 @@
 # 字段和缺口
 
-以 docs/onenet_thing_model.json 与 firmware/petfeeder/components/onenet/protocol.cpp 为准。根目录 thingmodel-json-import.json 为 func_* 控制台模板。原模型校验 2/2 见 evidence/model.txt。下表“同名”即内部键就是已有 identifier。LIVE 只展示同一最新毫秒时间戳、有效位匹配的监测子集，旧值不会用作当前有效样本。REPLAY 只用同一启动日志。
+以 docs/onenet_thing_model.json 与 firmware/petfeeder/components/onenet/protocol.cpp 为准。根目录 thingmodel-json-import.json 为 func_* 控制台模板。原模型校验 2/2 见 evidence/model.txt。下表“同名”即内部键就是已有 identifier。LIVE 只展示每个通道分别按同毫秒有效位匹配的监测子集，旧值不会用作当前有效样本。REPLAY 默认播放 S14R，可独立选择 D01 重量历史。
 
 |内部字段|已有 identifier|类型 / 单位|来源及实际可用性|缺失处理和后续固件配合|
 |---|---|---|---|---|
@@ -21,3 +21,5 @@
 |source、schema_version、session_id、valid、units、stale|无|字符串、整数、字符串、对象、对象、bool|代理元数据|非设备物模型，无需新增|
 |actuator_available、manual_allowed|无|bool|本地固定 false|不开放真实操作|
 |request_id、target_g|feed_once 输入同名|字符串、double g|本地仅模拟，5–50 整克|未来需 D 映射持久递增数字 ID、created_utc 及最终回执，本地 ID 禁止直接下发|
+
+C02-L 新增的 reported_at、reported_flags、field_stale、data_source、weights、d01 均属代理扩展，不是物模型标识。D01 H/B 分别映射 hopper_weight_g、bowl_weight_g；稳定性与标定状态独立保留。D01 模拟结果绝不写入 last_actual_g。见 D01_INTEGRATION.md。

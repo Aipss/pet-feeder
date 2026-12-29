@@ -1,0 +1,232 @@
+[
+  {
+    "pair": 65,
+    "boot_ms": 711995,
+    "synchronized": true,
+    "hopper": {
+      "weight_g": 170.23,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 710951,
+      "fault_count": 0
+    },
+    "bowl": {
+      "weight_g": 19.15,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 710981,
+      "fault_count": 3
+    }
+  },
+  {
+    "pair": 66,
+    "boot_ms": 713235,
+    "synchronized": true,
+    "hopper": {
+      "weight_g": 170.05,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 712278,
+      "fault_count": 0
+    },
+    "bowl": {
+      "weight_g": 19.07,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 712278,
+      "fault_count": 3
+    }
+  },
+  {
+    "pair": 67,
+    "boot_ms": 714245,
+    "synchronized": true,
+    "hopper": {
+      "weight_g": 170.2,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 713251,
+      "fault_count": 0
+    },
+    "bowl": {
+      "weight_g": 19.03,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 713281,
+      "fault_count": 3
+    }
+  },
+  {
+    "pair": 68,
+    "boot_ms": 715485,
+    "synchronized": true,
+    "hopper": {
+      "weight_g": 170.05,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 714528,
+      "fault_count": 0
+    },
+    "bowl": {
+      "weight_g": 19.05,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 714528,
+      "fault_count": 3
+    }
+  },
+  {
+    "pair": 69,
+    "boot_ms": 716495,
+    "synchronized": true,
+    "hopper": {
+      "weight_g": 170.04,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 715471,
+      "fault_count": 0
+    },
+    "bowl": {
+      "weight_g": 19.13,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 715491,
+      "fault_count": 3
+    }
+  },
+  {
+    "pair": 70,
+    "boot_ms": 717735,
+    "synchronized": true,
+    "hopper": {
+      "weight_g": 170.01,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 716778,
+      "fault_count": 0
+    },
+    "bowl": {
+      "weight_g": 19.21,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 716778,
+      "fault_count": 3
+    }
+  },
+  {
+    "pair": 930,
+    "boot_ms": 1685235,
+    "synchronized": false,
+    "hopper": {
+      "weight_g": null,
+      "valid": false,
+      "stable": false,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 1683071,
+      "fault_count": 0
+    },
+    "bowl": {
+      "weight_g": null,
+      "valid": false,
+      "stable": false,
+      "calibrated": true,
+      "revision": 5,
+      "sample_ms": 1683091,
+      "fault_count": 6
+    }
+  },
+  {
+    "pair": 1351,
+    "boot_ms": 2158745,
+    "synchronized": true,
+    "hopper": {
+      "weight_g": 0.42,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 6,
+      "sample_ms": 2157701,
+      "fault_count": 0
+    },
+    "bowl": {
+      "weight_g": -0.22,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 10,
+      "sample_ms": 2157711,
+      "fault_count": 330
+    }
+  },
+  {
+    "pair": 1352,
+    "boot_ms": 2159985,
+    "synchronized": true,
+    "hopper": {
+      "weight_g": 0.43,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 6,
+      "sample_ms": 2159028,
+      "fault_count": 0
+    },
+    "bowl": {
+      "weight_g": -0.25,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 10,
+      "sample_ms": 2159028,
+      "fault_count": 330
+    }
+  },
+  {
+    "pair": 1353,
+    "boot_ms": 2160995,
+    "synchronized": true,
+    "hopper": {
+      "weight_g": 0.38,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 6,
+      "sample_ms": 2160011,
+      "fault_count": 0
+    },
+    "bowl": {
+      "weight_g": -0.1,
+      "valid": true,
+      "stable": true,
+      "calibrated": true,
+      "revision": 10,
+      "sample_ms": 2160011,
+      "fault_count": 330
+    }
+  }
+]

@@ -29,6 +29,7 @@ class Store:
         self.clock, self.window, self.fault = clock, window, fault
         self.session = uuid.uuid4().hex
         self.adapter = Simulator()
+        self.host = None
         self.lock = RLock()
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
@@ -36,6 +37,8 @@ class Store:
         CREATE TABLE IF NOT EXISTS plans(
           id INTEGER PRIMARY KEY AUTOINCREMENT, time TEXT, target_g INTEGER,
           enabled INTEGER, updated TEXT);
+        CREATE TABLE IF NOT EXISTS d01_ids(
+          n INTEGER PRIMARY KEY AUTOINCREMENT, rid TEXT UNIQUE);
         CREATE TABLE IF NOT EXISTS audit(
           id TEXT PRIMARY KEY, plan INTEGER, data TEXT);
         """)
@@ -122,6 +125,23 @@ class Store:
                          expires_at=exp.isoformat(),schedule_id=plan,target_g=g if type(g) is int else None,
                          scheduled_at=scheduled.isoformat() if scheduled else None,
                          delay_s=delay,status=state,reason=reason)
+            if self.host and state=='ACCEPTED_SIMULATED':
+                if g>20:
+                    event.update(status='REJECTED',reason='D01 仅支持 5–20 g')
+                else:
+                    number=self.db.execute('INSERT INTO d01_ids(rid) VALUES(?)',(rid,)).lastrowid
+                    try:
+                        d=self.host.run(event,number)
+                        event['d01']=d
+                        if d['decision']!='ACCEPTED':
+                            event.update(status='EXPIRED' if d['reason']=='Expired' else 'REJECTED',
+                                         reason='D01 模拟拒绝 · '+d['reason'])
+                        elif d['result']['status']=='COMPLETED':
+                            event.update(reason='D01 模拟完成，未实际出粮')
+                        else:
+                            event.update(status='FAILED',reason='D01 模拟未完成 · '+d['result']['reason'])
+                    except Exception:
+                        event.update(status='FAILED',reason='D01 模拟接口不可用')
             self.db.execute('INSERT INTO audit VALUES(?,?,?)',(rid,plan,json.dumps(event)))
             return event
 
