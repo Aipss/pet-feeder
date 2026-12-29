@@ -1,0 +1,66 @@
+private-CORE-w2
+File size: 966192 (bytes)
+Flash size: 16MB
+Flash freq: 80m
+Flash mode: DIO
+Checksum: 0x99 (valid)
+Validation hash: 62616183d73fa8ab2d981d293421b0c4486c94bc184ad11a52f72627f444ffda (valid)
+ELF file SHA256: 853574cd7a69dc509a5cb81da9e050ba775882e124007ca8302aef36cf8504a4
+private-FULL-w2
+File size: 3633456 (bytes)
+Flash size: 16MB
+Flash freq: 80m
+Flash mode: DIO
+Checksum: 0x23 (valid)
+Validation hash: 52c0ab400cee1af284c36798f7901e95f3d588b6cca63094969de44d3bec0665 (valid)
+ELF file SHA256: 6d0f29e534c5ff66d9c28502d86a631e742e925deee9aaca72d3c19ed2889e19
+offline-CORE
+File size: 966032 (bytes)
+Flash size: 16MB
+Flash freq: 80m
+Flash mode: DIO
+Checksum: 0xe8 (valid)
+Validation hash: ccfe5e1e39dda2dcd406bf60c94667bb59ae4b97bff2601574222785877d8b66 (valid)
+ELF file SHA256: 87b70a713b95d72f41cf8e87a733ae05b204f5f8eb98160768f062fcdc155392
+offline-FULL
+File size: 3633312 (bytes)
+Flash size: 16MB
+Flash freq: 80m
+Flash mode: DIO
+Checksum: 0x37 (valid)
+Validation hash: f18525841a35784119a71e28f547f5731ad44c9b8550909e5b04987f8222343e (valid)
+ELF file SHA256: 89ea587173bc0da0568171a79236334235825a28abefdefacc1aca4ba0f832df
+INT01-A reproduction
+w2-offline-CORE
+File size: 959920 (bytes)
+Flash size: 16MB
+Flash freq: 80m
+Flash mode: DIO
+Checksum: 0xec (valid)
+Validation hash: 70184b7c64033bf0a65ab3e6da067b202f556876f42bf8de9b7e1192f779cd38 (valid)
+ELF file SHA256: 46a39c8337fe5f7251c23a988711db1dd854bf8821f15a458a6bc18d67b977fa
+w2-offline-FULL
+File size: 3621600 (bytes)
+Flash size: 16MB
+Flash freq: 80m
+Flash mode: DIO
+Checksum: 0xa2 (valid)
+Validation hash: 9f0d52bcb9d7d59fda2d89fdd8c213f855f04a24cb61330ae4ee9fcef1bd426b (valid)
+ELF file SHA256: 1a3658d34387541bb04f2e6c3b249fa3cf7f80674644e747c83056a6639395ac
+C handoff
+w2-offline-CORE
+File size: 959936 (bytes)
+Flash size: 16MB
+Flash freq: 80m
+Flash mode: DIO
+Checksum: 0x5e (valid)
+Validation hash: f51ad6f4015333895885fbec0cc0295eada5d7e0ed7e322f94c5f641f486a533 (valid)
+ELF file SHA256: 62fed2a5ec6f2c854fb90e046efd5dee0808d04e37aa1b5f0463193459a7ae84
+w2-offline-FULL
+File size: 3621616 (bytes)
+Flash size: 16MB
+Flash freq: 80m
+Flash mode: DIO
+Checksum: 0xbc (valid)
+Validation hash: 1e65bbca563c3f18b544eaa42c7db162d2a97c51734e5d0a0a6ae3f4cb628f8f (valid)
+ELF file SHA256: 99ea0fb7fd20cd7a5ed6fbbd229190991ce95f247c1a864f14afaf8572ed389d

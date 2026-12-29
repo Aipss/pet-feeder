@@ -1,0 +1,506 @@
+[
+  {
+    "app_file_bytes": 966192,
+    "image_format_length": 966192,
+    "embedded_digest": "62616183d73fa8ab2d981d293421b0c4486c94bc184ad11a52f72627f444ffda",
+    "embedded_digest_bytes": 966160,
+    "alignment_bytes": 15,
+    "checksum_offset": 966159,
+    "segments": [
+      [
+        "0x3c0b0020",
+        140860
+      ],
+      [
+        "0x3fc9fe00",
+        22568
+      ],
+      [
+        "0x40378000",
+        33156
+      ],
+      [
+        "0x42000020",
+        705004
+      ],
+      [
+        "0x40380184",
+        64452
+      ],
+      [
+        "0x50000000",
+        32
+      ]
+    ],
+    "app_file_sha256": "826189ecb965e722b45eec72110bbeef945a1c419f2d13b82c8bd328a12c9de1",
+    "readback_length": 966192,
+    "elf_sha256": "853574cd7a69dc509a5cb81da9e050ba775882e124007ca8302aef36cf8504a4",
+    "firmware_version": "7946462",
+    "app_free": 7225808,
+    "profile": "CORE",
+    "build_profile": "INTEGRATED-SENSE-CORE-PRIVATE",
+    "git_commit": "7946462628250883f25ce642083385d66a87f3c8",
+    "build_timestamp": "2026-12-29T19:08:56.110924+00:00",
+    "timestamp_source": "APP file mtime UTC",
+    "idf_version": "ESP-IDF v5.5.4",
+    "target": "esp32s3",
+    "app_filename": "app.bin",
+    "flash_offset": 65536,
+    "partition_sha256": "0081ad9f402785199ae371371d9492ac61c9f77a9520280ad4135309bcaaae2e",
+    "partition_bytes": 3072,
+    "partition_offset": 36864,
+    "bootloader_sha256": "9191dc1fe64504b7a1b474af75d754a36e54bff79f2ebfa44a9f557593eeb6d7",
+    "bootloader_bytes": 22272,
+    "bootloader_scope": "build only",
+    "flash_mode": "dio",
+    "flash_frequency": "80m",
+    "flash_size": "16MB",
+    "nvs_offset": 40960,
+    "nvs_size": 20480,
+    "classification": "PRIVATE",
+    "private_config_selected": true,
+    "actuator": false,
+    "flags": [
+      "BOARD_DEPLOY",
+      "HX_CAL",
+      "HX_RAW",
+      "NETWORK",
+      "ONENET",
+      "SENSE_IOT",
+      "SSD1309",
+      "TIME_SERVICE",
+      "UART_ENVIRONMENT"
+    ],
+    "sdkconfig_sha256": "35744e50ced679bac9cf35dba79d90b45a3ff757d9696568e65ec131d82cade7",
+    "linked": [
+      "hx711::start",
+      "system_state::read_weight",
+      "environment_uart::start",
+      "peripheral::start",
+      "integration::monitor",
+      "network::start",
+      "time_service::start",
+      "esp_wifi_start",
+      "sntp_init",
+      "esp_mqtt_client_start",
+      "mbedtls_ssl_handshake",
+      "onenet::start",
+      "onenet::properties"
+    ],
+    "excluded": [
+      "servo::start",
+      "dispense::start",
+      "feeding::start",
+      "ledc_set_duty",
+      "mcpwm_new_generator"
+    ],
+    "resources": {
+      "diram": 151991,
+      "iram": 97607,
+      "dram": 54384,
+      "sections": {
+        "text": 96579,
+        "vectors": 1028,
+        "bss": 31816,
+        "data": 22568
+      },
+      "idf_image_size": 966071,
+      "top_components": {
+        "libnet80211.a": 147093,
+        "liblwip.a": 98190,
+        "libesp_timer.a": 84615,
+        "libmbedcrypto.a": 83950,
+        "libpp.a": 64595,
+        "libwpa_supplicant.a": 63256,
+        "libc.a": 48259,
+        "libphy.a": 36193,
+        "libesp_hw_support.a": 33818,
+        "libmbedtls.a": 27215
+      }
+    },
+    "installed": false,
+    "zip_sha256": "cf06504eef21ceeed5b8e02ae8e4c8832c1e8b3b19d8749f3176bc62dcb4cba7"
+  },
+  {
+    "app_file_bytes": 3633456,
+    "image_format_length": 3633456,
+    "embedded_digest": "52c0ab400cee1af284c36798f7901e95f3d588b6cca63094969de44d3bec0665",
+    "embedded_digest_bytes": 3633424,
+    "alignment_bytes": 3,
+    "checksum_offset": 3633423,
+    "segments": [
+      [
+        "0x3c230020",
+        1222400
+      ],
+      [
+        "0x3fca4400",
+        22768
+      ],
+      [
+        "0x42000020",
+        2262036
+      ],
+      [
+        "0x3fca9cf0",
+        10460
+      ],
+      [
+        "0x40378000",
+        115652
+      ],
+      [
+        "0x50000000",
+        32
+      ]
+    ],
+    "app_file_sha256": "402868c2bbe09fa34ca6d9316c55a63e4705292c2d58aa976d78dc5082a92365",
+    "readback_length": 3633456,
+    "elf_sha256": "6d0f29e534c5ff66d9c28502d86a631e742e925deee9aaca72d3c19ed2889e19",
+    "firmware_version": "7946462",
+    "app_free": 4558544,
+    "profile": "FULL",
+    "build_profile": "INTEGRATED-SENSE-FULL-PRIVATE",
+    "git_commit": "7946462628250883f25ce642083385d66a87f3c8",
+    "build_timestamp": "2026-12-29T19:09:02.653245+00:00",
+    "timestamp_source": "APP file mtime UTC",
+    "idf_version": "ESP-IDF v5.5.4",
+    "target": "esp32s3",
+    "app_filename": "app.bin",
+    "flash_offset": 65536,
+    "partition_sha256": "0081ad9f402785199ae371371d9492ac61c9f77a9520280ad4135309bcaaae2e",
+    "partition_bytes": 3072,
+    "partition_offset": 36864,
+    "bootloader_sha256": "e19dd77a56f1446e4d4265f3d9e52519f54bdc2cfe62b5f2bf529a80058421da",
+    "bootloader_bytes": 22272,
+    "bootloader_scope": "build only",
+    "flash_mode": "dio",
+    "flash_frequency": "80m",
+    "flash_size": "16MB",
+    "nvs_offset": 40960,
+    "nvs_size": 20480,
+    "classification": "PRIVATE",
+    "private_config_selected": true,
+    "actuator": false,
+    "flags": [
+      "BOARD_DEPLOY",
+      "HX_CAL",
+      "HX_RAW",
+      "NETWORK",
+      "ONENET",
+      "SENSE_IOT",
+      "SENSE_IOT_FULL",
+      "SSD1309",
+      "TIME_SERVICE",
+      "UART_ENVIRONMENT"
+    ],
+    "sdkconfig_sha256": "2fee1bccd80893cd12c88805dde359ab01681979658e67f074be7e8531f4be29",
+    "linked": [
+      "hx711::start",
+      "system_state::read_weight",
+      "environment_uart::start",
+      "peripheral::start",
+      "integration::monitor",
+      "network::start",
+      "time_service::start",
+      "esp_wifi_start",
+      "sntp_init",
+      "esp_mqtt_client_start",
+      "mbedtls_ssl_handshake",
+      "onenet::start",
+      "onenet::properties",
+      "esp_camera_init",
+      "CatDetect::load_model",
+      "DogDetect::load_model",
+      "evaluate_roi",
+      "vis03::emit",
+      "vis03::latest_event",
+      "behavior::Tracker::update"
+    ],
+    "excluded": [
+      "servo::start",
+      "dispense::start",
+      "feeding::start",
+      "ledc_set_duty",
+      "mcpwm_new_generator"
+    ],
+    "resources": {
+      "diram": 196887,
+      "iram": 115651,
+      "dram": 81236,
+      "sections": {
+        "text": 114623,
+        "vectors": 1028,
+        "bss": 48008,
+        "data": 33228
+      },
+      "idf_image_size": 3633347,
+      "top_components": {
+        "libespressif__esp-dl.a": 1426895,
+        "libespressif__dog_detect.a": 500902,
+        "libespressif__cat_detect.a": 499462,
+        "libnet80211.a": 147257,
+        "libesp_timer.a": 143054,
+        "liblwip.a": 98489,
+        "libmbedcrypto.a": 84861,
+        "libespressif__esp32-camera.a": 77939,
+        "libesp_new_jpeg.a": 70488,
+        "libpp.a": 65059
+      }
+    },
+    "installed": false,
+    "zip_sha256": "56810d2f2eed90d7fefa1e72a418804f5aea4410c83eed17f83ecbac2ff5ce3d"
+  },
+  {
+    "app_file_bytes": 966032,
+    "image_format_length": 966032,
+    "embedded_digest": "ccfe5e1e39dda2dcd406bf60c94667bb59ae4b97bff2601574222785877d8b66",
+    "embedded_digest_bytes": 966000,
+    "alignment_bytes": 7,
+    "checksum_offset": 965999,
+    "segments": [
+      [
+        "0x3c0b0020",
+        140700
+      ],
+      [
+        "0x3fc9fe00",
+        22568
+      ],
+      [
+        "0x40378000",
+        33316
+      ],
+      [
+        "0x42000020",
+        705012
+      ],
+      [
+        "0x40380224",
+        64292
+      ],
+      [
+        "0x50000000",
+        32
+      ]
+    ],
+    "app_file_sha256": "e005f839be7b51be5d79fe0bdaee3e917db2ac665535a6b378daea975aa533bd",
+    "readback_length": 966032,
+    "elf_sha256": "87b70a713b95d72f41cf8e87a733ae05b204f5f8eb98160768f062fcdc155392",
+    "firmware_version": "7946462",
+    "app_free": 7225968,
+    "profile": "CORE",
+    "build_profile": "INTEGRATED-SENSE-CORE-PUBLIC",
+    "git_commit": "7946462628250883f25ce642083385d66a87f3c8",
+    "build_timestamp": "2026-12-29T19:08:57.160026+00:00",
+    "timestamp_source": "APP file mtime UTC",
+    "idf_version": "ESP-IDF v5.5.4",
+    "target": "esp32s3",
+    "app_filename": "app.bin",
+    "flash_offset": 65536,
+    "partition_sha256": "0081ad9f402785199ae371371d9492ac61c9f77a9520280ad4135309bcaaae2e",
+    "partition_bytes": 3072,
+    "partition_offset": 36864,
+    "bootloader_sha256": "e19dd77a56f1446e4d4265f3d9e52519f54bdc2cfe62b5f2bf529a80058421da",
+    "bootloader_bytes": 22272,
+    "bootloader_scope": "build only",
+    "flash_mode": "dio",
+    "flash_frequency": "80m",
+    "flash_size": "16MB",
+    "nvs_offset": 40960,
+    "nvs_size": 20480,
+    "classification": "PUBLIC",
+    "private_config_selected": false,
+    "actuator": false,
+    "flags": [
+      "BOARD_DEPLOY",
+      "HX_CAL",
+      "HX_RAW",
+      "NETWORK",
+      "ONENET",
+      "SENSE_IOT",
+      "SSD1309",
+      "TIME_SERVICE",
+      "UART_ENVIRONMENT"
+    ],
+    "sdkconfig_sha256": "35744e50ced679bac9cf35dba79d90b45a3ff757d9696568e65ec131d82cade7",
+    "linked": [
+      "hx711::start",
+      "system_state::read_weight",
+      "environment_uart::start",
+      "peripheral::start",
+      "integration::monitor",
+      "network::start",
+      "time_service::start",
+      "esp_wifi_start",
+      "sntp_init",
+      "esp_mqtt_client_start",
+      "mbedtls_ssl_handshake",
+      "onenet::start",
+      "onenet::properties"
+    ],
+    "excluded": [
+      "servo::start",
+      "dispense::start",
+      "feeding::start",
+      "ledc_set_duty",
+      "mcpwm_new_generator"
+    ],
+    "resources": {
+      "diram": 151991,
+      "iram": 97607,
+      "dram": 54384,
+      "sections": {
+        "text": 96579,
+        "vectors": 1028,
+        "bss": 31816,
+        "data": 22568
+      },
+      "idf_image_size": 965919,
+      "top_components": {
+        "libnet80211.a": 147093,
+        "liblwip.a": 98190,
+        "libesp_timer.a": 84615,
+        "libmbedcrypto.a": 83950,
+        "libpp.a": 64595,
+        "libwpa_supplicant.a": 63256,
+        "libc.a": 48259,
+        "libphy.a": 36193,
+        "libesp_hw_support.a": 33818,
+        "libmbedtls.a": 27215
+      }
+    },
+    "installed": false,
+    "zip_sha256": "684dbf8b7727a3d646963df0cfc1be4c69a655ce76891098108e03ee176c136b"
+  },
+  {
+    "app_file_bytes": 3633312,
+    "image_format_length": 3633312,
+    "embedded_digest": "f18525841a35784119a71e28f547f5731ad44c9b8550909e5b04987f8222343e",
+    "embedded_digest_bytes": 3633280,
+    "alignment_bytes": 15,
+    "checksum_offset": 3633279,
+    "segments": [
+      [
+        "0x3c230020",
+        1222240
+      ],
+      [
+        "0x3fca4400",
+        22928
+      ],
+      [
+        "0x42000020",
+        2262040
+      ],
+      [
+        "0x3fca9d90",
+        10300
+      ],
+      [
+        "0x40378000",
+        115652
+      ],
+      [
+        "0x50000000",
+        32
+      ]
+    ],
+    "app_file_sha256": "900ada2da7973bfb8a6e3dd1e8e082f4f7b2fb8f4545544189fe2206cc591ef2",
+    "readback_length": 3633312,
+    "elf_sha256": "89ea587173bc0da0568171a79236334235825a28abefdefacc1aca4ba0f832df",
+    "firmware_version": "7946462",
+    "app_free": 4558688,
+    "profile": "FULL",
+    "build_profile": "INTEGRATED-SENSE-FULL-PUBLIC",
+    "git_commit": "7946462628250883f25ce642083385d66a87f3c8",
+    "build_timestamp": "2026-12-29T19:09:02.053735+00:00",
+    "timestamp_source": "APP file mtime UTC",
+    "idf_version": "ESP-IDF v5.5.4",
+    "target": "esp32s3",
+    "app_filename": "app.bin",
+    "flash_offset": 65536,
+    "partition_sha256": "0081ad9f402785199ae371371d9492ac61c9f77a9520280ad4135309bcaaae2e",
+    "partition_bytes": 3072,
+    "partition_offset": 36864,
+    "bootloader_sha256": "9191dc1fe64504b7a1b474af75d754a36e54bff79f2ebfa44a9f557593eeb6d7",
+    "bootloader_bytes": 22272,
+    "bootloader_scope": "build only",
+    "flash_mode": "dio",
+    "flash_frequency": "80m",
+    "flash_size": "16MB",
+    "nvs_offset": 40960,
+    "nvs_size": 20480,
+    "classification": "PUBLIC",
+    "private_config_selected": false,
+    "actuator": false,
+    "flags": [
+      "BOARD_DEPLOY",
+      "HX_CAL",
+      "HX_RAW",
+      "NETWORK",
+      "ONENET",
+      "SENSE_IOT",
+      "SENSE_IOT_FULL",
+      "SSD1309",
+      "TIME_SERVICE",
+      "UART_ENVIRONMENT"
+    ],
+    "sdkconfig_sha256": "2fee1bccd80893cd12c88805dde359ab01681979658e67f074be7e8531f4be29",
+    "linked": [
+      "hx711::start",
+      "system_state::read_weight",
+      "environment_uart::start",
+      "peripheral::start",
+      "integration::monitor",
+      "network::start",
+      "time_service::start",
+      "esp_wifi_start",
+      "sntp_init",
+      "esp_mqtt_client_start",
+      "mbedtls_ssl_handshake",
+      "onenet::start",
+      "onenet::properties",
+      "esp_camera_init",
+      "CatDetect::load_model",
+      "DogDetect::load_model",
+      "evaluate_roi",
+      "vis03::emit",
+      "vis03::latest_event",
+      "behavior::Tracker::update"
+    ],
+    "excluded": [
+      "servo::start",
+      "dispense::start",
+      "feeding::start",
+      "ledc_set_duty",
+      "mcpwm_new_generator"
+    ],
+    "resources": {
+      "diram": 196887,
+      "iram": 115651,
+      "dram": 81236,
+      "sections": {
+        "text": 114623,
+        "vectors": 1028,
+        "bss": 48008,
+        "data": 33228
+      },
+      "idf_image_size": 3633191,
+      "top_components": {
+        "libespressif__esp-dl.a": 1426895,
+        "libespressif__dog_detect.a": 500902,
+        "libespressif__cat_detect.a": 499462,
+        "libnet80211.a": 147257,
+        "libesp_timer.a": 143054,
+        "liblwip.a": 98489,
+        "libmbedcrypto.a": 84861,
+        "libespressif__esp32-camera.a": 77939,
+        "libesp_new_jpeg.a": 70488,
+        "libpp.a": 65059
+      }
+    },
+    "installed": false,
+    "zip_sha256": "bd0d73f0296989d6c61d85e9be0cd49cd0b5d065f4a0b01bb68bb1d0c40c6041"
+  }
+]

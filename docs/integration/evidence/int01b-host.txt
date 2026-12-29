@@ -1,0 +1,146 @@
+Host only. All transfers, APP writes, startup and ACKs below are synthetic. No device.
+ 1/51 Test  #1: native_core ......................   Passed    0.00 sec
+ 2/51 Test  #2: python_cpp_parity ................   Passed    0.11 sec
+ 3/51 Test  #3: native_weight ....................   Passed    0.00 sec
+ 4/51 Test  #4: native_peripheral ................   Passed    0.00 sec
+ 5/51 Test  #5: native_servo .....................   Passed    0.00 sec
+ 6/51 Test  #6: native_dispense ..................   Passed    0.00 sec
+ 7/51 Test  #7: native_feeding ...................   Passed    0.00 sec
+ 8/51 Test  #8: native_network_time ..............   Passed    0.00 sec
+ 9/51 Test  #9: native_onenet ....................   Passed    0.00 sec
+10/51 Test #10: native_board_safety ..............   Passed    0.00 sec
+11/51 Test #11: native_ssd1309 ...................   Passed    0.00 sec
+12/51 Test #12: board_config_guard ...............   Passed    1.70 sec
+13/51 Test #13: deploy_probe .....................   Passed    0.00 sec
+14/51 Test #14: native_uart_environment ..........   Passed    0.00 sec
+15/51 Test #15: deploy_dashboard .................   Passed    0.00 sec
+16/51 Test #16: servo_inhibit ....................   Passed    0.00 sec
+17/51 Test #17: servo_bench ......................   Passed    0.00 sec
+18/51 Test #18: power_only .......................   Passed    0.00 sec
+19/51 Test #19: r2_dispatch_dry_0 ................   Passed    0.00 sec
+20/51 Test #20: r2_dispatch_dry_1 ................   Passed    0.01 sec
+21/51 Test #21: r2_ownership .....................   Passed    0.02 sec
+22/51 Test #22: r3_normal_dry_0 ..................   Passed    0.00 sec
+23/51 Test #23: r3_delayed_dry_0 .................   Passed    0.01 sec
+24/51 Test #24: r3_stuck_dry_0 ...................   Passed    0.00 sec
+25/51 Test #25: r3_rebound_dry_0 .................   Passed    0.00 sec
+26/51 Test #26: r3_latch_dry_0 ...................   Passed    0.00 sec
+27/51 Test #27: r3_config_dry_0 ..................   Passed    0.01 sec
+28/51 Test #28: r3_gpio2_dry_0 ...................   Passed    0.00 sec
+29/51 Test #29: r3_hold_dry_0 ....................   Passed    0.00 sec
+30/51 Test #30: r3_rtc_dry_0 .....................   Passed    0.00 sec
+31/51 Test #31: r3_lease_dry_0 ...................   Passed    0.00 sec
+32/51 Test #32: r3_disconnect_dry_0 ..............   Passed    0.00 sec
+33/51 Test #33: r3_live_dry_0 ....................   Passed    0.00 sec
+34/51 Test #34: r3_interlock_dry_0 ...............   Passed    0.00 sec
+35/51 Test #35: r3_normal_dry_1 ..................   Passed    0.00 sec
+36/51 Test #36: r3_delayed_dry_1 .................   Passed    0.00 sec
+37/51 Test #37: r3_stuck_dry_1 ...................   Passed    0.00 sec
+38/51 Test #38: r3_rebound_dry_1 .................   Passed    0.00 sec
+39/51 Test #39: r3_latch_dry_1 ...................   Passed    0.00 sec
+40/51 Test #40: r3_config_dry_1 ..................   Passed    0.00 sec
+41/51 Test #41: r3_gpio2_dry_1 ...................   Passed    0.00 sec
+42/51 Test #42: r3_hold_dry_1 ....................   Passed    0.00 sec
+43/51 Test #43: r3_rtc_dry_1 .....................   Passed    0.00 sec
+44/51 Test #44: r3_lease_dry_1 ...................   Passed    0.00 sec
+45/51 Test #45: r3_disconnect_dry_1 ..............   Passed    0.00 sec
+46/51 Test #46: r3_live_dry_1 ....................   Passed    0.00 sec
+47/51 Test #47: r3_interlock_dry_1 ...............   Passed    0.00 sec
+48/51 Test #48: native_behavior ..................   Passed    0.00 sec
+49/51 Test #49: native_sense_iot .................   Passed    0.00 sec
+50/51 Test #50: native_int01b ....................   Passed    0.00 sec
+51/51 Test #51: native_w2_audit ..................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 51
+
+Total Test time (real) =   2.00 sec
+SIMULATION boot=7 business=42 command=9 ticket=1 candidate_us=1500 estimated=1 verified=0 rail=UNKNOWN motion=UNKNOWN review=1
+PASS SIMULATION states/actions/events/duplicate/stop/fault/timeout/stale/review
+PASS SIMULATION transactions: IDs/replay/retention, STOP races, ACK/execution/STOP/query deadlines, boot and evidence
+PASS SIMULATION D ledger restart: pending, no replay, zero rejected, audited upper bound
+PASS SIMULATION original dispense ACK boundary 249/250 ms
+PASS SIMULATION ServoState STOP projection and retained original ACK
+PASS SIMULATION feeding -> dispense -> Adapter -> Mock, ticket and ledger 10000 mg
+vis03
+PASS raw/fusion separation, snapshot reads, frame mismatch, rules A+B, expiry, stale, revision, camera failure, ACT06 status, transaction IDs
+vis04-manual
+PASS raw/fusion separation, snapshot reads, frame mismatch, rules A+B, expiry, stale, revision, camera failure, ACT06 status, transaction IDs
+vis04-standalone
+PASS raw/fusion separation, snapshot reads, frame mismatch, rules A+B, expiry, stale, revision, camera failure, ACT06 status, transaction IDs
+PASS D02: 13-byte chunks, 7 D1 pairs, 7 B3, 7 B3X, byte-identical rx.bin, 2 simulated drops, no D1 behavior inferred
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.105s
+
+OK
+scenario,state,reason
+no_usb_10,0,10
+no_usb_20,0,10
+empty,0,10
+connected_empty,0,10
+confirmed,2,0
+unstable,0,14
+refill,1,0
+camera_failure,0,4
+camera_recovered,2,0
+after_25min,0,10
+renewed,2,0
+disconnect,0,10
+reconnect,0,10
+negative,0,10
+drift_recovered,0,10
+removed,0,10
+restored,0,10
+revision,0,10
+revision_restored,0,10
+raw_bad,0,8
+raw_restored,0,10
+saturated,0,10
+hopper_unavailable,0,10
+scenario,state,reason
+no_usb_10,1,0
+no_usb_20,1,0
+empty,2,0
+connected_empty,2,0
+confirmed,2,0
+unstable,0,10
+refill,1,0
+camera_failure,0,4
+camera_recovered,2,0
+after_25min,2,0
+renewed,2,0
+disconnect,2,0
+reconnect,2,0
+negative,0,10
+drift_recovered,2,0
+removed,0,10
+restored,2,0
+revision,0,10
+revision_restored,2,0
+raw_bad,0,8
+raw_restored,2,0
+saturated,0,10
+hopper_unavailable,2,0
+PASS incompatible VIS03 standalone configuration rejected
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK
+test_bad_source (__main__.Route) ... ok
+test_core (__main__.Route) ... ok
+test_readback (__main__.Route) ... ok
+test_roundtrip (__main__.Route) ... ok
+test_tail (__main__.Route) ... ok
+test_mix (__main__.Stream) ... ok
+test_rates (__main__.Stream) ... ok
+test_vis05 (__main__.Stream) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 3.249s
+
+OK
+APP verified. No automatic reset. Await separate startup clearance.
+APP verified. No automatic reset. Await separate startup clearance.
+Receipt recorded. Online observed True property ACK observed True
+APP verified. No automatic reset. Await separate startup clearance.
