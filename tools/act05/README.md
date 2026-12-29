@@ -1,37 +1,30 @@
-# ACT05 · COM17 · 外置受控 5 V 首次单次运动
+# ACT05-R1 原板与电池 B · Windows
 
-当前只允许离线检查。W1 以后由总控安排。电池 B 始终拔离，U4 三针全部空置。现场没有合格外置组件、接线未经核实或无本次签发许可时止于 W1。请勿使用 USB、开发板 5 V 或普通常通电源替代。保留所有旧日志、标记和 %LOCALAPPDATA%\PetFeeder\ACT04。
+只使用 PCB_B_TPS5430。当前尚无真实运动许可。保持电池 B 拔离。新包解压到独立目录，不覆盖旧包、日志或 %LOCALAPPDATA% 下的 ACT04 标记。保留同一 Windows 账户。使用 ESP-IDF PowerShell，Python 3.10+、pySerial 3、cryptography，烧录才需要 esptool 4/5。
 
-## W0 文件和环境
+## 先执行这一条预检
 
-在 Windows 的 ESP-IDF PowerShell，将压缩包内容解压到独立可写目录。使用 Python 3.10+、pySerial 3、esptool 4/5。核对外部 SHA256 后执行
+    cd D:\Aipss\current\SmartPetHealthFeed\visual\PetFeeder-ACT05-R1-PCB-B
+    python -B .\bench.py preflight
 
-    cd D:\Aipss\current\SmartPetHealthFeed\visual\ACT05
-    python -B bench.py verify
+关闭占用 COM17 的程序，确认 B 已拔离再输入 B-OUT。只查询 B status，不会发送 permit、arm、GO、PWM、供电或烧录命令。若要完全离线检查文件和环境，使用 python -B .\bench.py verify。
 
-## W1 无动力预检
+回传屏幕最后打印的 review-request.zip 即可。它只包含指定的状态字段、版本、应用摘要和阻塞码。不含授权文件、密钥、串口身份、路径、原始日志或个人备注。若未生成包，回传终端文字。HOLD 退出码为 2。MISSING_PERMIT 同时显示 ELECTRICAL_REVIEW_REQUIRED 属正常待审。复位、故障、已使用、回执缺失、旧固件和配置不符均停止，保留文件，不清标记或反复重刷。
 
-断开外部 5 V、B 和舵机，关闭其他 COM17 程序。仅原板由 ACT03-B1 升级时执行一次 flash。按屏幕确认，保存原分区、原 app 和输出日志。只写 app。已由 ACT04 原客户端安装且留有回执时跳过 flash。失败不要重刷或清标记。
+## 固件与审核
 
-    python -B bench.py flash
-    python -B bench.py status
+ACT04、ACT05 和 R1 的 app 完全相同。rev=400、profile=3、原安装回执一致时沿用。status 不能直接读取板上完整应用摘要。若提示不符，先让总控核对，勿自行刷写。仅在确认原 ACT03-B1 需要升级且另获授权后，B 与舵机均拔离，执行 python -B .\bench.py flash，再预检。只写应用，禁止全擦除。status 命令保留。
 
-status 应为 rev=400、profile=3、cfg=1，reset 为 1 或 11，phase、release、used、fault、hard、en、out、pad 和控制错误均为零。rail=UNKNOWN。异常暂停。若外置线束已齐备，先由现场人员在全部断电时装妥，再恢复主控 USB，保持外部动力断开后做 status。签发用最后一次启动的 logs 子目录 rx.log。任何复位后旧许可失效。
+现场人员须在全断电时核对 U4 插头极性与绝缘，确认空载、可立即手拔 B。若接线需要断开主控电源，在最终预检前完成，B 仍拔离。不要为取证单独通电。原始现场记录交由审核人判断，普通表不能证明瞬时最高电压。7.99 V 未排除，供电与 U3 状态未验证，不能凭风险接受、表显零或签名当作电气通过。
 
-## W2 外置供电审核
+仅当证据充分且明确获准，审核人在工作站为该启动签发 permit.json。放到 bench.py 旁，切勿编辑、上传或复用旧许可。保持同一启动，重新 preflight。READY 仅代表软件检查允许进入人工流程。复位后失效。
 
-只接受外置独立 5 V 受保护电源和受控线束。GPIO1 控制默认断开的高侧开关，GPIO2 经独立电平转换，外部开关后端同时供舵机和转换器输出侧。共地，禁止接 U4 或向板内注入 5 V。现场专业人员确认无反灌、启动电流裕量、输出保护、默认断电、开关切断、信号和可立即拔离的外部动力插头。以器件保证和实际装配验收记录供人工核查。普通表不能证明瞬态。将审核人签发的 permit.json 放到 bench.py 旁，无需编辑。许可仅限该启动。禁止上传。
+## 仅在获得真实许可且现场安排后
 
-## W3 仅一次
+    python -B .\bench.py neutral
 
-    python -B bench.py neutral
+确认 B-OUT UNLOADED。只有预检、许可和板端校验通过且明确提示接 B 时，才由现场人员接入 B。使用预先安全固定的直流电压表测 U4.2 对 U4.1。不能可靠固定或不能随时断 B 则停止。默认零且 LED3 暗才确认 ZERO LED-DARK。14 秒内人工输入本次 GO 与数字。首次 1500 µs 也可能旋转。50 Hz 五个脉冲，100 ms PWM，185 ms 软件兜底。
 
-按提示确认 B 和外部动力都断开、空载。仅看到 Connect approved external source now 才由现场人员接通已审核的外部输入。确认开关后的舵机接头对地为零且 LED3 暗，键入 ZERO LED-DARK。LED3 仅指示旧电源。按提示在 14 秒内输入 GO 和当次数字。1500 µs 可能转动。目标 50 Hz、五脉冲、100 ms PWM，185 ms 为软件兜底。观察是否转动及自停。
+意外运动、持续不停止、异常电压、灯常亮、发热、重启、失联或状态不明，立即拔 B，不等软件。当前终端 Ctrl+C 尝试 STOP。仅在串口空闲时可另行 python -B .\bench.py stop。正常停转、灯灭、表值下降时可被动观察至约 5 秒提示后拔 B。GPIO1 低与信号停止均不能证明实际断电。
 
-异常、复位、无法确认停转或供电未撤销，立即拔外部动力插头，不等提示。当前终端 Ctrl+C 可尝试 STOP。仅在 COM 空闲时可用 python -B bench.py stop。PWM 停止、GPIO1 低和实际动力断开分别判断。正常停止且读数下降时可观察至约 5 秒提示，随后断开外部动力。
-
-## W4 断开动力后记录
-
-自动保存 rx.log、io.jsonl、summary.json、capture.csv 和 observed.json（视完成程度）。面对输出轴选择 1 未转动、2 顺时针、3 逆时针、4 抖动、5 持续异常、6 控制器复位、7 供电异常、8 其他。记录正常拔离或紧急切断、自停、实际观察时长和备注。无独立电压记录直接回车，不能填估计值。若复位或断联导致未进入记录界面，拔离外部动力后用 python -B bench.py observe 给最近尝试追加一次观察。不会改变判定。
-
-本轮到此结束。离线重算可用 python -B bench.py report 日志路径。review 与 jog 是保留的后续命令，不在首次流程内。缺少实际电压记录时 review 仍会拒绝再次授权。
+拔 B 后按提示记录 1 未动、2 顺时针、3 逆时针、4 抖动、5 持续异常、6 复位、7 供电异常、8 其他。方向以面对输出轴为准。真实运动时长不明留空。普通表读数记入备注，独立峰值记录问题直接回车，保留 UNKNOWN。断联或复位未进入记录时可执行 python -B .\bench.py observe 补记。保留 logs 目录。首次结束即停，review 和 jog 不在本次流程内，缺少独立电压证据仍不得再次授权。

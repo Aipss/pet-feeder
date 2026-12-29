@@ -1,32 +1,28 @@
 --- a/bench.py
 +++ b/bench.py
-@@ -1,4 +1,4 @@
+@@ -1,4 +1,5 @@
 -"""ACT04 supervised servo bench. Default is offline verify."""
-+"""ACT05 external switched 5 V, ACT04 supervised servo bench. Default is offline verify."""
++"""ACT05-R1 PCB_B_TPS5430, ACT04 supervised servo bench. Default is offline verify."""
++import pcb
  import csv,argparse,sys,os,json,time,secrets,hashlib,subprocess
  from pathlib import Path
  from datetime import datetime
-@@ -15,8 +15,19 @@
+@@ -11,10 +12,13 @@
+         h,n=row.split("  ",1)
+         require(n not in sums and Path(n).name==n and digest(ROOT/n)==h,"invalid "+n)
+         sums[n]=h
+-    require(set(sums)==set("app.bin manifest.json board.py bench.py README.md test.py example.log".split())
++    require(set(sums)==set("app.bin manifest.json board.py bench.py README.md test.py example.log pcb.py".split())
              and sums["app.bin"]==APP,"file list/image")
      m=json.loads((ROOT/"manifest.json").read_text())
      require(m["profile"]==PROFILE and m["app"]==APP and m["released"] is False and PROFILE==3,"wrong profile")
-+    require(m["client"]=="ACT05" and m["supply"]=="EXT5_SWITCHED","wrong supply profile")
++    require(m["client"]==pcb.CLIENT and m["supply"]==pcb.POWER,"POWER_PROFILE_MISMATCH")
++    image=(ROOT/"app.bin").read_bytes()
++    require(image[176:208].hex()==m["elf"] and bytes.fromhex(m["public_der"]) in image,"FIRMWARE_MISMATCH")
      return m
 
-+def environment():
-+    if sys.platform=="win32":
-+        from importlib.metadata import version
-+        require(sys.version_info>=(3,10),"Python 3.10+")
-+        for name,allowed in (("pyserial",(3,)),("esptool",(4,5))):
-+            v=version(name)
-+            require(int(v.split(".")[0]) in allowed,name+" version")
-+            print(name,v)
-+    else:print("Archive only. Windows environment unchecked.")
-+
  def delta(x,y):
-     require(0<=x<=MASK and 0<=y<=MASK and ((x-y)&MASK)<2**31,"counter rollback")
-     return (x-y)&MASK
-@@ -228,15 +239,39 @@
+@@ -228,15 +232,39 @@
          try:x=float(value)
          except ValueError:return None
          return x if math.isfinite(x) else None
@@ -35,7 +31,7 @@
 +    event=observed_event()
 +    motion,direction={"1":("NO","NONE"),"2":("YES","CW"),"3":("YES","CCW")}.get(event,("UNKNOWN","UNKNOWN"))
 +    row=dict(event=event,motion=motion,direction=direction,
-+        removal=choice("External supply removed","NORMAL/EMERGENCY"),
++        removal=choice("电池 B 已拔离","NORMAL/EMERGENCY"),
          stopped=choice("Stopped without emergency cut","YES/NO/UNKNOWN"),
 -        motion_ms=number("Actual observed motion ms"),rail=choice("External U4.2 observation","NORMAL/ABNORMAL/UNKNOWN"),
 -        min_v=number("Running min V"),peak_v=number("Peak V including transitions"),
@@ -45,9 +41,9 @@
 +        min_v=None,peak_v=None,off_v=None,source="",notes=input("Notes (optional) > "),
 +        us=out["command_us"],fault=out["last"]["fault"])
 +    if event in ("1","2","3") and input("Independent min/peak/off record available? Y or Enter if unknown > ")=="Y":
-+        row.update(rail=choice("Switched servo supply","NORMAL/ABNORMAL/UNKNOWN"),
++        row.update(rail=choice("U4.2 对 U4.1","NORMAL/ABNORMAL/UNKNOWN"),
 +            min_v=number("Running min V"),peak_v=number("Peak V including transitions"),
-+            off_v=number("V after shutdown BEFORE disconnecting external supply"),
++            off_v=number("V after shutdown BEFORE unplugging B"),
 +            source=input("External record ID > ").strip())
 +    return row
 +
@@ -63,7 +59,7 @@
 +    require(sessions,"no motion attempt")
 +    folder=sessions[-1]
 +    print(folder)
-+    confirm("EXT-OUT")
++    confirm("B-OUT")
 +    save(folder/"additional-observation.json",dict(event=observed_event(),notes=input("Notes > ")))
 
  def classify(row):
@@ -72,75 +68,93 @@
      if row["rail"]=="ABNORMAL" or (row["peak_v"] is not None and row["peak_v"]>5.5):
          return "RAIL_FAULT"
      if ((row["min_v"] is not None and row["min_v"]<4.8) or
-@@ -289,7 +324,7 @@
-         history[rec["us"]]=rec["observed"]
-     require(history.setdefault(str(d["us"]),result)==result,"conflicting observation")
-     points=calibration(history)
--    confirm(f"REVIEW {sid} B-OUT STOPPED RAIL-OK")
-+    confirm(f"REVIEW {sid} B-OUT EXT-OUT STOPPED RAIL-OK")
-     link.send(f'D review {boot} {sid} {d["token"]}\n'.encode())
-     r=link.wait("reviewed")
-     ready(r)
-@@ -303,6 +338,7 @@
+@@ -303,10 +331,13 @@
      return r
 
  def motion(p,folder,state,action,us,ticket):
-+    save(folder/"motion-start.json",dict(action=action,us=us,supply="EXT5_SWITCHED",rail="UNKNOWN"))
++    save(folder/"motion-start.json",dict(action=action,us=us,supply="PCB_B_TPS5430",rail="UNKNOWN"))
      pre=folder/"preflight"
      pre.mkdir()
      check=Link(p,pre)
-@@ -324,16 +360,16 @@
+     d=check.run("status",None)
++    errors=pcb.device_checks(d,state,APP,ticket)
++    require(not errors,errors[0] if errors else "")
+     ready(d)
+     require(ticket["app"]==APP and ticket["boot"]==d["boot"],"approval does not match boot")
+     n=d["reviews"]
+@@ -324,16 +355,16 @@
      require(d["release"] and not check.buffer.strip() and not p.in_waiting,"HOLD")
      link=Link(p,folder)
      link.before=d
 -    print("Unloaded only. Any anomaly: pull B immediately. Ctrl+C requests STOP. Watch for motion even at 1500 us.")
-+    print("Unloaded only. Any anomaly: disconnect external 5 V immediately. Ctrl+C requests STOP. Watch for motion even at 1500 us.")
++    print("仅限空载。1500 us 也可能旋转。异常立即拔 B，Ctrl+C 尝试 STOP。")
      try:
 -        print("Connect B now. Verify U4.2 reads zero, LED3 dark. Abnormal: pull B.")
-+        print("Keep B OUT. Connect approved external source now. Verify switched servo connector reads zero and LED3 dark. If abnormal disconnect external 5 V.")
++        print("仅限已获许可的原板空载试验。此时才接 B。确认 U4.2 对 U4.1 表显零、LED3 暗。异常立即拔 B。")
          confirm("ZERO LED-DARK")
          out=link.run(action,marker,us)
          if out["exchange"] and out["reviewable"]:
 -            print("Check independent rail decay and stop now. Pull B immediately if abnormal.",flush=True)
-+            print("Check independent rail decay and stop now. Disconnect external 5 V immediately if abnormal.",flush=True)
++            print("确认停转、灯灭和电压下降，异常立即拔 B。",flush=True)
              time.sleep(max(0,link.received+5-time.monotonic()))
      finally:
 -        print("UNPLUG B NOW. No automatic retry.",flush=True)
-+        print("DISCONNECT EXTERNAL 5 V NOW. No automatic retry.",flush=True)
++        print("立即拔离电池 B，不自动重试。",flush=True)
      export(folder,out)
      row=observation(out)
      save(folder/"observed.json",row)
-@@ -348,6 +384,9 @@
+@@ -346,8 +377,8 @@
+     move=action in ("neutral","jog")
+     if move:
          require(us==1500 if action=="neutral" else 1480<=us<=1520 and us!=1500,"invalid pulse")
-         require((ROOT/"permit.json").is_file(),"HOLD: no electrical approval, leave B disconnected")
-         ticket=read(ROOT/"permit.json")
-+        require(ticket.get("supply")=="EXT5_SWITCHED" and ticket.get("app")==APP,"wrong approval")
-+        require(bytes.fromhex(ticket["permit"])[:32]==hashlib.sha256(
-+            b"ACT05 EXT5_SWITCHED\0"+bytes.fromhex(ticket["record"])).digest(),"approval record mismatch")
+-        require((ROOT/"permit.json").is_file(),"HOLD: no electrical approval, leave B disconnected")
+-        ticket=read(ROOT/"permit.json")
++        ticket,code=pcb.ticket_at(ROOT,verify())
++        require(code=="VALID",code)
      require(sys.platform=="win32" and sys.stdin.isatty(),"interactive Windows only")
      import serial
      from importlib.metadata import version
-@@ -355,7 +394,7 @@
-     state.mkdir(parents=True,exist_ok=True)
-     receipt=state/"installed.sha256"
-     if action!="stop":
--        confirm("B-OUT UNLOADED" if move or action=="review" else "B-OUT")
-+        confirm("B-OUT EXT-OUT UNLOADED" if move or action=="review" else "B-OUT EXT-OUT")
-     identity(BOARD)
-     folder=ROOT/"logs"/datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-     folder.mkdir(parents=True)
-@@ -390,11 +429,12 @@
+@@ -371,7 +402,7 @@
+             receipt.write_text(APP)
+             print("App installed. Keep B out. Motion locked.")
+             return
+-        if action!="stop":require(receipt.read_text()==APP,"installation receipt")
++        if action!="stop":require(receipt.is_file() and receipt.read_text()==APP,"FIRMWARE_MISMATCH")
+         with serial.Serial(None,115200,timeout=.005,write_timeout=.04) as p:
+             p.dtr=False
+             p.rts=False
+@@ -388,16 +419,29 @@
+         save(folder/"failure.json",dict(error=str(exc),retry=False))
+         raise
 
- if __name__=="__main__":
+-if __name__=="__main__":
++def main():
      parser=argparse.ArgumentParser()
 -    parser.add_argument("action",nargs="?",default="verify",choices=["verify","report","flash","status","stop","neutral","jog","review"])
-+    parser.add_argument("action",nargs="?",default="verify",choices=["verify","observe","report","flash","status","stop","neutral","jog","review"])
++    parser.add_argument("action",nargs="?",default="verify",choices=["preflight","verify","observe","report","flash","status","stop","neutral","jog","review"])
      parser.add_argument("arg",nargs="?")
      a=parser.parse_args()
-     if a.action=="report":print(json.dumps(report(Path(a.arg)),indent=2))
+-    if a.action=="report":print(json.dumps(report(Path(a.arg)),indent=2))
 -    elif a.action=="verify":print(verify())
-+    elif a.action=="verify":print(verify());environment()
++    if a.action=="preflight":raise SystemExit(0 if pcb.preflight(sys.modules[__name__]) else 2)
++    elif a.action=="report":print(json.dumps(report(Path(a.arg)),indent=2))
++    elif a.action=="verify":
++        verify();print(pcb.CLIENT,pcb.POWER,"完整性 OK");pcb.dependencies()
 +    elif a.action=="observe":failure_note()
      else:
          require(a.arg is None or a.action=="jog","unexpected parameter")
          if a.action=="jog" and a.arg is None:
+-            require((ROOT/"permit.json").is_file(),"HOLD: no permit")
++            require((ROOT/"permit.json").is_file(),"MISSING_PERMIT")
+             a.arg=input("Single pulse width in us (1480..1520 except 1500) > ")
+         run(a.action,int(a.arg) if a.arg else 1500)
++
++if __name__=="__main__":
++    try:main()
++    except KeyboardInterrupt:
++        print("已取消。若接有电池 B，请立即拔离。")
++        sys.exit(2)
++    except Exception as exc:
++        if str(exc) in pcb.HELP:pcb.show(str(exc))
++        else:print("HOLD 操作未完成。保持 B 拔离，保留日志并运行 preflight。",str(exc))
++        sys.exit(2)

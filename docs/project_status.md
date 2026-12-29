@@ -1,6 +1,6 @@
 # 项目动态状态
 
-**2026-12-29 · Task A ACT05 · BLOCKED_BY_SPECIFIC_HARDWARE_REQUIREMENT**　[供电方案与交接](act05.md) · [Windows W0–W4](../tools/act05/README.md)。复用 ACT04 固件，外置 5 V 受控供电及独立电平转换尚未确认。允许准备无动力预检，未签发运动许可。原 B 路保持 HOLD。
+**2026-12-29 · Task A ACT05-R1 · READY_FOR_WINDOWS_PRECHECK**　[原板审核](act05.md) · [现场手册](../tools/act05/README.md)。恢复 PCB_B_TPS5430。使用原 ACT04 镜像，B 拔离执行 preflight，返回 review-request.zip。电气未通过，真实运动 HOLD，未签发许可。
 
 **2026-12-29 · Git 整理完成，待确认提交**　项目根目录统一管理固件、工具与文档，沿用 main 和 pet/main（da2770a）。[目录说明](../README.md) · 本地核验记录 `logs/git-setup/`。迁移已暂存，未提交、未推送。原仓库备份在 `logs/git-setup/original.git`。ACT04 实机限制不变。
 
