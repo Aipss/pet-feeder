@@ -1,16 +1,21 @@
 <view class="wrap">
- <view class="kicker">PETFEEDER　/　模拟控制</view><view class="title">立即喂食</view>
+ <view class="kicker">PETFEEDER　/　模拟控制 · {{profile}}</view><view class="title">立即喂食</view>
  <view class="warn">模拟请求，未驱动真实舵机。实机锁定，受理不代表出粮。</view>
- <view class="card">目标重量（5–50 g）
-  <input type="number" value="{{grams}}" bindinput="input" disabled="{{busy}}"/>
+ <view class="card">目标重量（{{range}}，步长 {{step}} g）
+  <input type="number" placeholder="{{range}} 整克" value="{{grams}}" bindinput="input" disabled="{{busy}}"/>
   <button bindtap="submit" disabled="{{busy}}" loading="{{busy}}">立即喂食 · 模拟</button>
-  <view>{{msg}}</view><view class="sub">{{id}}</view>
+  <view class="result">{{msg}}</view>
+  <view wx:if="{{receipt}}">
+   <view>目标重量 {{receipt.target_g}} g</view>
+   <view wx:for="{{receipt.details}}" wx:key="*this">{{item}}</view>
+   <view class="sub">{{receipt.reason}}</view>
+  </view><view class="sub">{{id}}</view>
  </view>
  <view class="row">最近请求<button class="small" bindtap="load">刷新记录</button></view>
  <view wx:if="{{error}}" class="warn">{{error}}</view>
  <view wx:elif="{{!rows.length}}" class="sub">暂无请求</view>
  <view class="card" wx:for="{{rows}}" wx:key="request_id">
   <view class="row">{{item.origin}} · {{item.target_g}} g <text class="tag">{{item.label}}</text></view>
-  <view>{{item.reason}}</view><view class="sub">{{item.when}} · {{item.request_id}}</view>
+  <view class="sub" wx:for="{{item.details}}" wx:for-item="line" wx:key="*this">{{line}}</view><view>{{item.reason}}</view><view class="sub">{{item.when}} · {{item.request_id}}</view>
  </view>
 </view>

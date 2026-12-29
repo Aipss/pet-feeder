@@ -6,11 +6,13 @@ page{background:#f4f6f2;color:#183a33;font:30rpx/1.55 sans-serif}
 .hero{background:linear-gradient(125deg,#113f37,#086652);color:white}
 .hero .sub{color:#c2e9db}
 .row,.pair{display:flex;align-items:center;justify-content:space-between;gap:14rpx;flex-wrap:wrap}
-.pair>view{flex:1}
+.pair>view{flex:1;min-width:0}
+.hero .big{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:46rpx}
 .row{padding:14rpx 0}
 .big{font-size:50rpx;font-weight:bold;line-height:1.4}
 .unit,.sub{font-size:25rpx;color:#5a716b;word-break:break-all}
 .unit{margin-left:6rpx;color:inherit;font-weight:400}
+.result{font-size:34rpx;font-weight:bold;color:#006950}
 .tag{background:#d5f6e5;color:#075341;border-radius:32rpx;padding:6rpx 18rpx;font-size:25rpx}
 .warn{color:#8e4317;background:#fff0d9;padding:20rpx 24rpx;border-radius:22rpx;margin:18rpx 0;font-size:26rpx}
 button{font-size:30rpx;background:#006950;color:white;border-radius:22rpx;margin:16rpx 0}

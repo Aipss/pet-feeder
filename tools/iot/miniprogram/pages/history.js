@@ -10,7 +10,8 @@ Page({
       days.forEach((d,i)=>{
         d.y=140-112*d.g/max
         if(i){
-          const dy=days[i-1].y-d.y
+          // The line pivots around its right end.
+          const dy=d.y-days[i-1].y
           d.line='width:'+Math.sqrt(6400+dy*dy)+'rpx;transform:rotate('+Math.atan2(dy,80)+'rad)'
         }
       })

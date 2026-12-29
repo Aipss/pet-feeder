@@ -1,12 +1,12 @@
 <view class="wrap">
- <view class="kicker">PETFEEDER　/　上海时间</view><view class="title">每日计划</view>
+ <view class="kicker">PETFEEDER　/　上海时间 · {{profile}}</view><view class="title">每日计划</view>
  <view class="warn">仅生成模拟请求。关闭小程序后，请保持本地代理运行。</view>
  <view class="card">
   <view class="row">{{id?'编辑计划':'新增计划'}}<button class="small" bindtap="reset" wx:if="{{id}}">取消编辑</button></view>
-  <view class="row" wx:if="{{!id}}">示例<button class="small" data-time="08:00" bindtap="sample">08:00 · 20 g</button><button class="small" data-time="19:00" bindtap="sample">19:00 · 20 g</button></view>
+  <view class="row" wx:if="{{!id}}">示例<button class="small" data-time="08:00" bindtap="sample">08:00</button><button class="small" data-time="19:00" bindtap="sample">19:00</button></view>
   <view class="pair">
    <view>时间<picker mode="time" value="{{time}}" data-key="time" bindchange="input"><view>{{time}}</view></picker></view>
-   <view>重量（g）<input type="number" value="{{grams}}" data-key="grams" bindinput="input"/></view>
+   <view>重量（{{range}}）<input type="number" placeholder="{{range}} 整克" value="{{grams}}" data-key="grams" bindinput="input"/></view>
   </view>
   <view class="row">启用每日重复<switch color="#00745b" checked="{{enabled}}" data-key="enabled" bindchange="input"/></view>
   <button bindtap="save" disabled="{{busy}}">{{id?'保存修改':'添加计划'}}</button>
@@ -15,7 +15,8 @@
  <view class="sub" wx:elif="{{!rows.length}}">尚无计划，点击示例可填入时间与克数。</view>
  <view class="card" wx:for="{{rows}}" wx:key="id">
   <view class="row"><text class="big">{{item.time}}</text>{{item.target_g}} g
-   <switch color="#00745b" disabled="{{busy}}" checked="{{item.enabled}}" data-index="{{index}}" bindchange="toggle"/></view>
+   <switch color="#00745b" disabled="{{busy || item.blocked}}" checked="{{item.enabled && !item.blocked}}" data-index="{{index}}" bindchange="toggle"/></view>
+  <view class="warn" wx:if="{{item.blocked}}">旧计划不兼容，已阻止触发。请编辑为 {{range}} 整克或删除。</view>
   <view>下次 · {{item.nextText}}</view><view class="sub">上次 · {{item.lastText}}</view>
   <view class="row"><button class="small" data-index="{{index}}" bindtap="edit">编辑</button>
    <button class="small danger" disabled="{{busy}}" data-index="{{index}}" bindtap="remove">删除</button></view>

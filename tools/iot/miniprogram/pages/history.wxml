@@ -15,6 +15,7 @@
   <view wx:if="{{!rows.length}}" class="sub">近七日暂无模拟请求</view>
   <view class="card" wx:for="{{rows}}" wx:key="request_id">
    <view class="row">模拟 · {{item.origin}} · {{item.target_g}} g<text class="tag">{{item.label}}</text></view>
+   <view class="sub" wx:for="{{item.details}}" wx:for-item="line" wx:key="*this">{{line}}</view>
    <view class="sub">{{item.when}} · {{item.reason}}</view>
   </view>
  </view>
