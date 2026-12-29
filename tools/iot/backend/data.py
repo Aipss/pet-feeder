@@ -15,33 +15,46 @@ FLAGS = {'fault_active','vision_valid','environment_valid','bowl_weight_valid','
 
 def live(rows,t):
     values={}
+    ambiguous=set()
     for row in rows:
         k=row.get('identifier')
         if k not in FLAGS and k not in FIELDS:
             continue
         try:
-            stamp=int(row.get('time'))
+            raw=row.get('time')
+            if type(raw) not in (str,int) or not str(raw).isascii() or not str(raw).isdigit():
+                raise ValueError
+            stamp=int(raw)
         except (ValueError,TypeError,OverflowError):
+            ambiguous.add(k)
             continue
         if stamp<10**12 or stamp>t.timestamp()*1000+5000:
+            ambiguous.add(k)
             continue
         if k not in values or stamp>values[k][0]:
             values[k]=(stamp,row.get('value'))
+        elif stamp==values[k][0] and str(row.get('value'))!=str(values[k][1]):
+            values[k]=(stamp,None)
     if not values:
         raise CloudError('NO_SAMPLE')
 
     def iso(ms):
         return datetime.fromtimestamp(ms/1000,CN).isoformat()
     def flag(k):
+        if k in ambiguous:
+            return None
         v=values.get(k,(0,None))[1]
         return {'true':True,'1':True,'false':False,'0':False}.get(str(v).lower())
     def paired(k,gate):
-        return gate in values and flag(gate) and values[gate][0]==values[k][0]
+        return k not in ambiguous and gate in values and flag(gate) and values[gate][0]==values[k][0]
 
     stamps={k:iso(v[0]) for k,v in values.items()}
     stale={k:t.timestamp()-v[0]/1000>30 for k,v in values.items()}
+    # Unrelated old properties must not mark a fresh scale pair stale.
+    gates=('hopper_weight_valid','bowl_weight_valid')
+    core=[stale[k] for k in gates if k in values]
     out=dict(timestamp=iso(max(v[0] for v in values.values())),reported_at=stamps,
-             stale=any(stale.values()),field_stale=stale,fault_active=flag('fault_active'),
+             stale=any(core) if core else any(stale.values()),field_stale=stale,fault_active=flag('fault_active'),
              reported_flags={k:flag(k) for k in FLAGS if k in values},
              pet_present=flag('pet_present') if 'pet_present' in values
                          and paired('pet_present','vision_valid') else None)
@@ -94,4 +107,8 @@ def status(mode,store):
     else:
         raise ValueError
     out['valid']={k:out[k] is not None for k in [*FIELDS,'pet_present','fault_active','last_actual_g']}
+    if mode=='LIVE':
+        for k in ('hopper_weight_g','bowl_weight_g'):
+            if out['field_stale'].get(k,True):
+                out['valid'][k]=False  # retain a matched historical value only for audit
     return out

@@ -19,7 +19,7 @@
 
 Asia/Shanghai 使用现代固定 UTC+8。每 0.5 秒扫描当日计划，按 ID、日期、HH:mm 唯一，窗口 [0,window) 秒，过期跳过，编辑启用前的时刻不追补。next 为下一未来计划时刻。代理停止期间不保证触发。真实消耗需要经核实的称重、补粮和人工转移记录，图表只统计模拟受理目标。
 
-LIVE 固定 GET https://iot-api.heclouds.com/thingmodel/query-device-property，product_id、device_name 为查询参数，Authorization 仅在代理使用。code=0 且含可用数据时才返回监测结果。reported_at、field_stale、reported_flags 分别给出每项上报时间、是否过期与有效位。有效位和对应值要求同毫秒，不同通道可异时。timestamp 为最新识别属性上报时间，任一识别项超过 30 秒时 stale=true。connection 保持 UNKNOWN；10421 报错时返回 502、OFFLINE 和 error_code。详见 ONENET_LIVE_TEST.md。
+LIVE 固定 GET https://iot-api.heclouds.com/thingmodel/query-device-property，product_id、device_name 为查询参数，Authorization 仅在代理使用。code=0 且含可用数据时才返回监测结果。reported_at、field_stale、reported_flags 分别给出每项上报时间、是否过期与有效位。有效位和对应值要求同毫秒，不同通道可异时。timestamp 为最新识别属性上报时间，有称重标志时 stale 只汇总已返回的称重标志，任一超过 30 秒为 true。其余情况按全部识别项汇总。未配对、冲突、无效的重量为 null。已配对但过期的历史重量仅供审计，valid=false，前端隐藏。W2 每路采样时间由设备明确写入 OneJSON 的值和标志，不允许时间窗口猜配。connection 保持 UNKNOWN；10421 报错时返回 502、OFFLINE 和 error_code。详见 ONENET_LIVE_TEST.md。
 
 可选 --d01-weights 与 --d01-host 路径及新增 data_source、weights、d01 字段见 D01_INTEGRATION.md。启用主机时请求超过 20 g 被拒绝。默认 API 路由与 C01 相同。
 
