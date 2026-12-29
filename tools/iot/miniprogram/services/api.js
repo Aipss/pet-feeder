@@ -6,10 +6,19 @@ function call(path, method='GET', data) {
     header:{'X-Pet':'1','content-type':'application/json'},
     success(r){
       if(r.statusCode===200){
-        if(path==='status')setLimits(r.data.capabilities)
+        if(path==='status'){
+          if(profile==='ONENET_LIVE' && r.data.source!=='LIVE')return reject('数据源不符，已停止显示')
+          try{setLimits(r.data.capabilities)}catch(error){return reject(error)}
+        }
         resolve(r.data)
       }
-      else reject((r.data.source||'')+' '+(r.data.error||'代理错误'))
+      else {
+        const d=r.data||{}
+        const msg={OFFLINE:'设备离线',EXPIRED:'授权已过期',FORBIDDEN:'查询权限不足',
+          AUTH:'鉴权失败',SCOPE:'产品授权范围不符',CONFIG:'代理尚未配置授权',
+          RATE_LIMIT:'云端限流，请稍后重试',TIMEOUT:'云端查询超时'}
+        reject((d.source||'')+' '+(msg[d.error_code]||d.error||'代理错误'))
+      }
     },
     fail(e){reject(/timeout/i.test(e.errMsg)?'请求超时':profile==='D01_HOST'?'D01 连接失败，请检查 SSH 隧道和模拟服务':'无法连接本地代理')}
   }))

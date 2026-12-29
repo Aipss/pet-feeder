@@ -1,4 +1,4 @@
-# C02-L HTTP v1
+# C04 HTTP v1
 
 默认 http://127.0.0.1:8765，JSON UTF-8，写请求需 X-Pet: 1，正文至多 4096 字节。仅适用于可信本机，该标记无鉴权能力。成功 200，参数错误 400，缺标记 403，资源不存在 404，内部错误 500，数据源失败 502。错误对象含 source 和 error。业务拒绝为 HTTP 200 加 status。读取 LIVE 失败不会切换模式。
 
@@ -26,3 +26,5 @@ LIVE 固定 GET https://iot-api.heclouds.com/thingmodel/query-device-property，
 ### C03-L 课程限制
 
 /health 与 /api/status 的 capabilities 提供 min_target_g=5、max_target_g=20、default_target_g=20、step_g=1。/health 的 d01_host 表示是否配置主机模拟。所有模式只接受 5–20 的 JSON 整数。超范围手动请求返回 REJECTED，计划新增或修改返回 HTTP 400。历史回执按 request_id 保持幂等。旧计划越界时保留数据库原值，列表返回 stored_enabled 原始开关、enabled=false、next=null、blocked_reason 说明。须显式修正并启用才可调度。
+
+C04 的 backend.check --prompt --serve 使用回环 8767。LIVE 的 connection 与时效分别显示，HTTP 502 的 error_code 供界面分类。无实际进食分类时 eating=UNKNOWN。可选 --vis02-events 只接收 VIS02.offline.1 的 SYNTHETIC_SCENARIO 文件，单独回放，互斥 D01 与 LIVE，不合并历史或实际样本。规则 A 只透传有效状态，规则 B 只显示观察候选，不驱动喂食。

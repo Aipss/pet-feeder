@@ -24,7 +24,7 @@ def main(argv=None):
         print(name, stamp, 'stale=', sample['field_stale'][name])
     if args.serve:
         from .server import main as serve
-        serve(['--mode', 'LIVE', '--host', '127.0.0.1', '--port', '8765', '--db', ':memory:'])
+        serve(['--mode', 'LIVE', '--host', '127.0.0.1', '--port', '8767', '--db', ':memory:'])
 
 
 if __name__ == '__main__':

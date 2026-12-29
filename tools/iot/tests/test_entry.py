@@ -14,7 +14,7 @@ class Entry(unittest.TestCase):
             check.main(['--prompt','--serve'])
         prompt.assert_called_once_with()
         query.assert_called_once_with()
-        serve.assert_called_once_with(['--mode','LIVE','--host','127.0.0.1','--port','8765','--db',':memory:'])
+        serve.assert_called_once_with(['--mode','LIVE','--host','127.0.0.1','--port','8767','--db',':memory:'])
         self.assertIn('bowl_weight_g',out.getvalue())
         self.assertIn('stale= True',out.getvalue())
         self.assertNotIn('18.455',out.getvalue())

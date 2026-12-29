@@ -35,7 +35,7 @@ class Handler(BaseHTTPRequestHandler):
                 t=now().date()
                 return dict(days=[str(t-timedelta(days=i)) for i in range(6,-1,-1)],
                             events=s.events(True),photos=[],source=mode,
-                            telemetry=(data.WEIGHTS if getattr(s,'weights',False) else data.ROWS) if mode=='REPLAY' else [])
+                            telemetry=data.replay_rows(s) if mode=='REPLAY' else [])
             if path=='/api/events':
                 return s.events()
             if path.startswith('/api/requests/'):
@@ -106,17 +106,23 @@ def main(argv=None):
     a.add_argument('--fault',action='store_true')
     a.add_argument('--prompt',action='store_true')
     a.add_argument('--d01-weights',action='store_true')
+    a.add_argument('--vis02-events',metavar='OFFLINE_JSONL')
     a.add_argument('--d01-host',metavar='TRUSTED_SIM_DIR')
     p=a.parse_args(argv)
     if p.d01_weights and p.mode!='REPLAY' or p.d01_host and p.mode=='LIVE':
         a.error('D01 history requires REPLAY, host requires REPLAY or MOCK')
+    if p.vis02_events and (p.mode!='REPLAY' or p.d01_weights or p.d01_host):
+        a.error('VIS02 offline files require standalone REPLAY')
     if p.prompt:
         if p.mode!='LIVE':
             a.error('--prompt requires LIVE')
         from .cloud import prompt
         prompt()
-    store=Store(p.db,window=p.window,fault=p.fault)
+    store=Store(':memory:' if p.vis02_events else p.db,window=p.window,fault=p.fault)
     store.weights=p.d01_weights
+    if p.vis02_events:
+        from .vision import read_events
+        store.vision=read_events(p.vis02_events)
     if p.d01_host:
         from .d01 import Host
         store.host=Host(p.d01_host)

@@ -58,6 +58,9 @@ def live(rows,t):
                 out[k]=n
     return out
 
+def replay_rows(store):
+    return getattr(store,'vision',None) or (WEIGHTS if getattr(store,'weights',False) else ROWS)
+
 def status(mode,store):
     t=now()
     out=dict(source=mode,schema_version=1,capabilities=CAPABILITIES.copy(),session_id=store.session,connection='UNKNOWN',
@@ -68,6 +71,8 @@ def status(mode,store):
     out.update(dict.fromkeys(FIELDS))
     if mode=='LIVE':
         out.update(live(query(),now()))
+    elif mode=='REPLAY' and getattr(store,'vision',None):
+        out.update(store.vision[int((time.monotonic()-START)/5)%len(store.vision)])
     elif mode=='REPLAY' and getattr(store,'weights',False):
         f=WEIGHTS[int((time.monotonic()-START)/5)%len(WEIGHTS)]
         out.update(session_id='D01-225210',data_source='D01_REAL_HISTORY',

@@ -23,3 +23,5 @@
 |request_id、target_g|feed_once 输入同名|字符串、double g|本地仅模拟，5–20 整克|未来需 D 映射持久递增数字 ID、created_utc 及最终回执，本地 ID 禁止直接下发|
 
 C02-L 新增的 reported_at、reported_flags、field_stale、data_source、weights、d01 均属代理扩展，不是物模型标识。D01 H/B 分别映射 hopper_weight_g、bowl_weight_g；稳定性与标定状态独立保留。D01 模拟结果绝不写入 last_actual_g。见 D01_INTEGRATION.md。
+
+C04 可选输入 VIS02.offline.1。pet_present 依赖 vision_valid，behavior_source=VIS02_RULE_A 的 rule_a_state 在 behavior_valid 与 rule_a_valid 时映射本地 eating。rule_b_state 依赖 rule_b_valid，仅作辅助候选。均无现有 OneNET identifier，无人工行为标签。VIS03 的原始 @B3 帧须由 B 线解码，当前代理不读串口。

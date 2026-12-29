@@ -1,24 +1,22 @@
-# Windows 快速联调
+# PetFeeder C04 Windows 联调
 
-1. 从可信渠道获取候选 ZIP，校验 SHA256 后解压。
+建议解压到新的 C:\PetFeeder\C04，保留 C03-W 原目录、配置和截图。PowerShell 执行以下命令，第一行结果与交接 SHA256 比对。
 
 ```powershell
-Get-FileHash .\PetFeeder-C02L-Windows.zip -Algorithm SHA256
-Expand-Archive .\PetFeeder-C02L-Windows.zip -DestinationPath C:\PetFeeder\C02L
-cd C:\PetFeeder\C02L
+Get-FileHash .\PetFeeder-C04-Windows.zip -Algorithm SHA256
+Expand-Archive .\PetFeeder-C04-Windows.zip -DestinationPath C:\PetFeeder\C04
+cd C:\PetFeeder\C04
 py -3 --version
-py -3 -m backend.server --mode REPLAY
 ```
 
-2. 使用 Python 3.10 或更高版本，含 sqlite3，无需 pip。没有 py 启动器则使用 python。保持窗口运行。第二个窗口执行以下命令，健康检查仅确认代理运行。回放应显示 REPLAY、历史启动时间和过期提示，重量未知。
+使用 Python 3.10+ 标准库。微信开发者工具登录后导入 miniprogram，touristappid 为占位，按帐号条件选择测试号或本人 AppID。仅限开发工具本机回环调试时关闭合法域名校验。修改 miniprogram/services/config.js 的 profile 后重新编译，禁止自动切换数据源。实际来源以首页 source 标识为准。
 
-```powershell
-Invoke-RestMethod http://127.0.0.1:8765/health
-Invoke-RestMethod http://127.0.0.1:8765/api/status
-```
+|profile|端口|启动方式|
+|---|---|---|
+|D01_HOST（默认）|8766|按 D01_WINDOWS_TUNNEL.md 先启动 Linux 模拟器，再建立 SSH 转发|
+|LOCAL_MOCK|8765|本机运行 py -3 -m backend.server --mode MOCK，或将模式改为 REPLAY 回放 S14R，追加 --d01-weights 则只回放双秤|
+|ONENET_LIVE|8767|本机执行 py -3 -B -m backend.check --prompt --serve，或按下文转发 Linux 的同名服务，两者选一|
 
-3. Ctrl+C 后执行 `py -3 -m backend.server --mode MOCK` 展示模拟重量及温湿度。故障演示加 --fault。模式切换保留本地计划和审计。
-4. 可选 LIVE 运行 `py -3 -m backend.server --mode LIVE --prompt`，按 ONENET_AUTH_RECOVERY.md 隐藏输入。历史重量运行 `py -3 -m backend.server --mode REPLAY --d01-weights`。本包不含 Linux D01 模拟二进制。C02-W 已在修改 UI 时，仅替换 backend 与 fixtures，保留原 miniprogram、数据库和本地配置。先停止代理并备份，勿将候选包直接展开到原目录。旧版回退时恢复备份。
+Linux 运行 LIVE 时，Windows 执行 `ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8767:127.0.0.1:8767 wrk`，保持窗口。用 `Invoke-RestMethod http://127.0.0.1:8767/api/status` 核对 source、reported_at 和 field_stale。LIVE 成功只表示读到云端数据，仍需验证时间前进。授权失败只显示错误。所有请求和定时操作都只在本机模拟。停止服务和隧道各按 Ctrl+C。LIVE 检查入口使用内存数据库，进程退出后临时记录不保留。
 
-5. 微信开发者工具由用户登录，导入 C:\PetFeeder\C02L\miniprogram，选择小程序。touristappid 仅占位，按工具可用入口选择游客、测试号或替换为自己的 AppID。仅在本地开发模拟器开启“不校验合法域名、web-view、TLS 版本以及 HTTPS 证书”，确认详情中生效。services/api.js 的 base 和 interval 为地址及轮询毫秒数。端口修改须与 --port 一致。手机上的 127.0.0.1 指手机自身，真机需另备符合微信要求的 HTTPS 合法域名与受控访问，不将本地无鉴权代理暴露到公网。未发布。
-6. 首页验证手动刷新、切页停止轮询、断开代理错误显示。喂食页先取消再确认 20 g，核对唯一 ID 与“模拟受理”。计划页分别选择 08:00 和 19:00 示例保存，默认禁用。另建未来两分钟内计划，启用并关闭小程序，保持代理运行。到时重新打开检查上次触发与记录页，再重启代理确认同分钟无重复，编辑、停用并删除测试计划。检查 Windows 时钟同步。真实出粮与实机控制均不可用。
+ZIP 不含 Linux 模拟器、微信登录信息或任何运行凭证。手机回环地址无法访问电脑，未部署公网。C04 的 LIVE 时间明细和 VIS02 标签需在 Windows 再次渲染验证。
