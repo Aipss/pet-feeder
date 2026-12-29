@@ -1,0 +1,146 @@
+--- a/bench.py
++++ b/bench.py
+@@ -1,4 +1,4 @@
+-"""ACT04 supervised servo bench. Default is offline verify."""
++"""ACT05 external switched 5 V, ACT04 supervised servo bench. Default is offline verify."""
+ import csv,argparse,sys,os,json,time,secrets,hashlib,subprocess
+ from pathlib import Path
+ from datetime import datetime
+@@ -15,8 +15,19 @@
+             and sums["app.bin"]==APP,"file list/image")
+     m=json.loads((ROOT/"manifest.json").read_text())
+     require(m["profile"]==PROFILE and m["app"]==APP and m["released"] is False and PROFILE==3,"wrong profile")
++    require(m["client"]=="ACT05" and m["supply"]=="EXT5_SWITCHED","wrong supply profile")
+     return m
+
++def environment():
++    if sys.platform=="win32":
++        from importlib.metadata import version
++        require(sys.version_info>=(3,10),"Python 3.10+")
++        for name,allowed in (("pyserial",(3,)),("esptool",(4,5))):
++            v=version(name)
++            require(int(v.split(".")[0]) in allowed,name+" version")
++            print(name,v)
++    else:print("Archive only. Windows environment unchecked.")
++
+ def delta(x,y):
+     require(0<=x<=MASK and 0<=y<=MASK and ((x-y)&MASK)<2**31,"counter rollback")
+     return (x-y)&MASK
+@@ -228,15 +239,39 @@
+         try:x=float(value)
+         except ValueError:return None
+         return x if math.isfinite(x) else None
+-    return dict(removal=choice("B removed","NORMAL/EMERGENCY"),
+-        motion=choice("Motion","YES/NO/UNKNOWN"),direction=choice("Facing shaft","CW/CCW/NONE/UNKNOWN"),
++    event=observed_event()
++    motion,direction={"1":("NO","NONE"),"2":("YES","CW"),"3":("YES","CCW")}.get(event,("UNKNOWN","UNKNOWN"))
++    row=dict(event=event,motion=motion,direction=direction,
++        removal=choice("External supply removed","NORMAL/EMERGENCY"),
+         stopped=choice("Stopped without emergency cut","YES/NO/UNKNOWN"),
+-        motion_ms=number("Actual observed motion ms"),rail=choice("External U4.2 observation","NORMAL/ABNORMAL/UNKNOWN"),
+-        min_v=number("Running min V"),peak_v=number("Peak V including transitions"),
+-        off_v=number("V after shutdown BEFORE unplugging B"),source=input("External record ID > ").strip(),
+-        notes=input("Notes > "),us=out["command_us"],fault=out["last"]["fault"])
++        motion_ms=number("Observed motion ms"),rail="ABNORMAL" if event=="7" else "UNKNOWN",
++        min_v=None,peak_v=None,off_v=None,source="",notes=input("Notes (optional) > "),
++        us=out["command_us"],fault=out["last"]["fault"])
++    if event in ("1","2","3") and input("Independent min/peak/off record available? Y or Enter if unknown > ")=="Y":
++        row.update(rail=choice("Switched servo supply","NORMAL/ABNORMAL/UNKNOWN"),
++            min_v=number("Running min V"),peak_v=number("Peak V including transitions"),
++            off_v=number("V after shutdown BEFORE disconnecting external supply"),
++            source=input("External record ID > ").strip())
++    return row
++
++def observed_event():
++    return choice_event(input("1 No motion / 2 CW / 3 CCW / 4 Twitch / 5 Runaway / 6 Reset / 7 Power fault / 8 Other > "))
++
++def choice_event(value):
++    return value if value in tuple("12345678") else "UNKNOWN"
++
++def failure_note():
++    # Also works after a reset or a missing result. Never changes eligibility.
++    sessions=sorted(p.parent for p in (ROOT/"logs").glob("*/motion-start.json"))
++    require(sessions,"no motion attempt")
++    folder=sessions[-1]
++    print(folder)
++    confirm("EXT-OUT")
++    save(folder/"additional-observation.json",dict(event=observed_event(),notes=input("Notes > ")))
+
+ def classify(row):
++    if row.get("event")=="5":return "STOP_FAULT"
++    if row.get("event")=="6":return "RESET"
+     if row["rail"]=="ABNORMAL" or (row["peak_v"] is not None and row["peak_v"]>5.5):
+         return "RAIL_FAULT"
+     if ((row["min_v"] is not None and row["min_v"]<4.8) or
+@@ -289,7 +324,7 @@
+         history[rec["us"]]=rec["observed"]
+     require(history.setdefault(str(d["us"]),result)==result,"conflicting observation")
+     points=calibration(history)
+-    confirm(f"REVIEW {sid} B-OUT STOPPED RAIL-OK")
++    confirm(f"REVIEW {sid} B-OUT EXT-OUT STOPPED RAIL-OK")
+     link.send(f'D review {boot} {sid} {d["token"]}\n'.encode())
+     r=link.wait("reviewed")
+     ready(r)
+@@ -303,6 +338,7 @@
+     return r
+
+ def motion(p,folder,state,action,us,ticket):
++    save(folder/"motion-start.json",dict(action=action,us=us,supply="EXT5_SWITCHED",rail="UNKNOWN"))
+     pre=folder/"preflight"
+     pre.mkdir()
+     check=Link(p,pre)
+@@ -324,16 +360,16 @@
+     require(d["release"] and not check.buffer.strip() and not p.in_waiting,"HOLD")
+     link=Link(p,folder)
+     link.before=d
+-    print("Unloaded only. Any anomaly: pull B immediately. Ctrl+C requests STOP. Watch for motion even at 1500 us.")
++    print("Unloaded only. Any anomaly: disconnect external 5 V immediately. Ctrl+C requests STOP. Watch for motion even at 1500 us.")
+     try:
+-        print("Connect B now. Verify U4.2 reads zero, LED3 dark. Abnormal: pull B.")
++        print("Keep B OUT. Connect approved external source now. Verify switched servo connector reads zero and LED3 dark. If abnormal disconnect external 5 V.")
+         confirm("ZERO LED-DARK")
+         out=link.run(action,marker,us)
+         if out["exchange"] and out["reviewable"]:
+-            print("Check independent rail decay and stop now. Pull B immediately if abnormal.",flush=True)
++            print("Check independent rail decay and stop now. Disconnect external 5 V immediately if abnormal.",flush=True)
+             time.sleep(max(0,link.received+5-time.monotonic()))
+     finally:
+-        print("UNPLUG B NOW. No automatic retry.",flush=True)
++        print("DISCONNECT EXTERNAL 5 V NOW. No automatic retry.",flush=True)
+     export(folder,out)
+     row=observation(out)
+     save(folder/"observed.json",row)
+@@ -348,6 +384,9 @@
+         require(us==1500 if action=="neutral" else 1480<=us<=1520 and us!=1500,"invalid pulse")
+         require((ROOT/"permit.json").is_file(),"HOLD: no electrical approval, leave B disconnected")
+         ticket=read(ROOT/"permit.json")
++        require(ticket.get("supply")=="EXT5_SWITCHED" and ticket.get("app")==APP,"wrong approval")
++        require(bytes.fromhex(ticket["permit"])[:32]==hashlib.sha256(
++            b"ACT05 EXT5_SWITCHED\0"+bytes.fromhex(ticket["record"])).digest(),"approval record mismatch")
+     require(sys.platform=="win32" and sys.stdin.isatty(),"interactive Windows only")
+     import serial
+     from importlib.metadata import version
+@@ -355,7 +394,7 @@
+     state.mkdir(parents=True,exist_ok=True)
+     receipt=state/"installed.sha256"
+     if action!="stop":
+-        confirm("B-OUT UNLOADED" if move or action=="review" else "B-OUT")
++        confirm("B-OUT EXT-OUT UNLOADED" if move or action=="review" else "B-OUT EXT-OUT")
+     identity(BOARD)
+     folder=ROOT/"logs"/datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+     folder.mkdir(parents=True)
+@@ -390,11 +429,12 @@
+
+ if __name__=="__main__":
+     parser=argparse.ArgumentParser()
+-    parser.add_argument("action",nargs="?",default="verify",choices=["verify","report","flash","status","stop","neutral","jog","review"])
++    parser.add_argument("action",nargs="?",default="verify",choices=["verify","observe","report","flash","status","stop","neutral","jog","review"])
+     parser.add_argument("arg",nargs="?")
+     a=parser.parse_args()
+     if a.action=="report":print(json.dumps(report(Path(a.arg)),indent=2))
+-    elif a.action=="verify":print(verify())
++    elif a.action=="verify":print(verify());environment()
++    elif a.action=="observe":failure_note()
+     else:
+         require(a.arg is None or a.action=="jog","unexpected parameter")
+         if a.action=="jog" and a.arg is None:

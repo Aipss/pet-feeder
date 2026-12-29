@@ -1,8 +1,10 @@
 # 项目动态状态
 
+**2026-12-29 · Task A ACT05 · BLOCKED_BY_SPECIFIC_HARDWARE_REQUIREMENT**　[供电方案与交接](act05.md) · [Windows W0–W4](../tools/act05/README.md)。复用 ACT04 固件，外置 5 V 受控供电及独立电平转换尚未确认。允许准备无动力预检，未签发运动许可。原 B 路保持 HOLD。
+
 **2026-12-29 · Git 整理完成，待确认提交**　项目根目录统一管理固件、工具与文档，沿用 main 和 pet/main（da2770a）。[目录说明](../README.md) · 本地核验记录 `logs/git-setup/`。迁移已暂存，未提交、未推送。原仓库备份在 `logs/git-setup/original.git`。ACT04 实机限制不变。
 
-**最新 2026-12-29 · ACT04 软件离线通过，实机 BLOCKED**　[电气判据、复位与软件交接](act04.md) · [Windows 操作](../tools/act04/README.md)。真实驱动包 PetFeeder-ACT04-SERVO-HOLD.zip 已生成，未签发运动许可。7.99 V 未定性，需独立记录 U4.2 对 U4.1 的启停轨压。B、舵机保持拔离。本轮无上电、烧录、重试授权。ACT03 首读异常与 reset=4 记录保留。
+**历史 2026-12-29 · ACT04 软件离线通过，实机 BLOCKED**　[电气判据、复位与软件交接](act04.md) · [Windows 操作](../tools/act04/README.md)。真实驱动包 PetFeeder-ACT04-SERVO-HOLD.zip 已生成，未签发运动许可。7.99 V 未定性，需独立记录 U4.2 对 U4.1 的启停轨压。B、舵机保持拔离。本轮无上电、烧录、重试授权。ACT03 首读异常与 reset=4 记录保留。
 
 **历史 2026-12-29 · ACT03 B1 HOLD**　[现场复核](act03-result.md)。表显 0.00 → 5.12 → 短暂 7.99 → 0 V，无录像。停止带电测试，先核对断电测点与反馈网络。
 
