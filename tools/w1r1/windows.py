@@ -28,6 +28,7 @@ for j,t in enumerate(b.itertuples(),1):
  w.loc[idx,'frozen_selected']=True
 assert w.frozen_selected.sum()==43
 w['EATING']=w.frozen_selected&(w['drop']>=2)
+t=w
 save(t,'rule_b_3s_windows');save(q,'all_differences')
 h=g[g.br=='Valid']
 print('n',len(h),'range',h.delta.min(),h.delta.max(), 'clears',g.clear.sum())
