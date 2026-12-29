@@ -44,4 +44,15 @@ config PETFEEDER_BAT_ADC_B
     depends on PETFEEDER_BOARD_PERIPHERALS_ALLOWED && PETFEEDER_BOARD_CARRIER_V14
     default n
 
+config PETFEEDER_SENSE_IOT
+    bool "W2 read-only calibrated telemetry on Deploy"
+    depends on PETFEEDER_BOARD_DEPLOY && PETFEEDER_HX_CAL && PETFEEDER_ONENET
+    depends on ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG && !PETFEEDER_UART_PROBE
+    default n
+
+config PETFEEDER_SENSE_IOT_FULL
+    bool "Include camera and local detection in W2"
+    depends on PETFEEDER_SENSE_IOT
+    default n
+
 endmenu

@@ -1,3 +1,5 @@
+#include "sense_diag.hpp"
+#include <cmath>
 #include "onenet.hpp"
 
 #include "controller.hpp"
@@ -29,6 +31,17 @@
 #endif
 
 namespace petfeeder::onenet {
+#if CONFIG_PETFEEDER_SENSE_IOT
+static uint32_t boot_id;
+void trace_property(uint64_t id, const char *stage, int code)
+{
+    if (!boot_id) boot_id = esp_random() | 1U;
+    const auto utc = system_state::read_time();
+    ESP_LOGI("W2","MSG sid=%08lx id=%llu ms=%lld utc=%lld stage=%s code=%d retry=0",
+             (unsigned long)boot_id, (unsigned long long)id, (long long)(esp_timer_get_time()/1000),
+             (long long)(utc.utc_valid ? utc.utc_seconds : -1), stage, code);
+}
+#endif
 namespace {
 constexpr char tag[] = "onenet";
 extern const char mqtts_ca_start[] asm("_binary_onenet_mqtts_ca_start");
@@ -52,7 +65,12 @@ struct Notice {
     int tls_stack_error;
     int socket_error;
 };
-constexpr Topic subscriptions[] = {Topic::PropertyReply, Topic::EventReply, Topic::Feed, Topic::Cancel};
+constexpr Topic subscriptions[] = {Topic::PropertyReply, Topic::EventReply,
+#if !CONFIG_PETFEEDER_SENSE_IOT
+    Topic::Feed, Topic::Cancel
+#endif
+};
+static_assert(std::size(subscriptions) == subscription_count);
 constexpr unsigned notices = 12;
 std::atomic<bool> started{false};
 std::atomic<bool> stopping{false};
@@ -93,6 +111,7 @@ struct Session {
         n.packet = e.msg_id;
         switch (id) {
         case MQTT_EVENT_CONNECTED:
+            W2_DIAG("mqtt_connected");
             n.signal = Signal::Connected;
             s.revoked.store(false);
             break;
@@ -351,6 +370,10 @@ struct Reports {
     void telemetry(const Snapshot &s, CloudState &state, Acks &acks, int64_t now)
     {
         if (!state.subscribed || session.revoked.load()) return;
+#if CONFIG_PETFEEDER_SENSE_IOT
+        // enqueue copies before return. Share one buffer for event/property on this task.
+        static Payload payload;
+#endif
         const unsigned current = static_cast<unsigned>(s.feeding.phase) |
             (static_cast<unsigned>(s.vision.vision.state) << 4) |
             (static_cast<unsigned>(fault_reason(s)) << 8) |
@@ -358,7 +381,9 @@ struct Reports {
             (static_cast<unsigned>(s.weight.hopper.weight_valid) << 21) |
             (static_cast<unsigned>(s.environment.valid) << 22);
         if (acks.available() && (has_result || fault)) {
+#if !CONFIG_PETFEEDER_SENSE_IOT
             Payload payload;
+#endif
             auto &stats = acks.stats(Report::Event);
             ++stats.attempted;
             const auto id = sequence++;
@@ -374,13 +399,29 @@ struct Reports {
         fingerprint = current;
         next_property = now + (s.feeding.active ? CONFIG_PETFEEDER_ONENET_ACTIVE_MS :
                                                    CONFIG_PETFEEDER_ONENET_REPORT_MS);
+#if !CONFIG_PETFEEDER_SENSE_IOT
         Payload payload;
+#endif
         ++state.properties.attempted;
         const auto id = sequence++;
         const bool encoded = acks.available() && properties(payload, id, s);
         if (encoded) ++state.properties.generated;
         const auto packet = encoded ? session.send(Topic::Property, payload) : -1;
-        acks.submitted(Report::Property, id, packet, now);
+        const bool submitted = acks.submitted(Report::Property, id, packet, now);
+#if CONFIG_PETFEEDER_SENSE_IOT
+        trace_property(id, submitted ? "SUBMIT" : "FAILED", packet);
+        const auto &h = s.weight.hopper;
+        const auto &b = s.weight.bowl;
+        ESP_LOGI("W2","PAIR sid=%08lx id=%llu seq=%lu hv=%d bv=%d hs=%d bs=%d hr=%lu br=%lu ht=%lld bt=%lld hg=%.3f bg=%.3f",
+                 (unsigned long)boot_id, (unsigned long long)id, (unsigned long)state.properties.attempted,
+                 valid_weight(h), valid_weight(b), h.stable, b.stable,
+                 (unsigned long)h.calibration_revision, (unsigned long)b.calibration_revision,
+                 (long long)h.sample_time_ms, (long long)b.sample_time_ms, valid_weight(h) ? double(h.weight_g) : NAN,
+                 valid_weight(b) ? double(b.weight_g) : NAN);
+        W2_DIAG(state.properties.attempted == 1 ? "first_post" : "post");
+#else
+        (void)submitted;
+#endif
     }
 };
 
@@ -394,6 +435,7 @@ void report_status(const CloudState &state)
              static_cast<unsigned long>(state.properties.accepted),
              static_cast<unsigned long>(state.properties.rejected),
              static_cast<unsigned long>(state.properties.timeout));
+    W2_DIAG("cloud_phase");
     constexpr auto caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
     ESP_LOGI(tag, "internal free=%u min=%u largest=%u PSRAM free=%u cloud_stack_min=%u",
              static_cast<unsigned>(heap_caps_get_free_size(caps)),
@@ -437,6 +479,7 @@ void run()
         switch (link.poll(now, snapshot.net.ip_valid, snapshot.time.utc_valid,
                           snapshot.time.utc_seconds < requests.expiry)) {
         case Action::Start:
+            W2_DIAG("tls_before");
             report_status(state);
             if (!session.open()) link.fail(Error::Transport, now);
             reports.next_property = 0;
@@ -457,6 +500,13 @@ void run()
         system_state::publish_cloud(state);
         if (state.phase != phase || state.error != error || now >= log_due) {
             report_status(state);
+#if CONFIG_PETFEEDER_SENSE_IOT
+            ESP_LOGI("W2","NET reconnects=%lu mqtt=%u lost=%lu attempts=%lu submitted=%lu accepted=%lu rejected=%lu timeout=%lu", (unsigned long)snapshot.net.reconnects,
+                     unsigned(state.phase), (unsigned long)state.properties.dropped,
+                     (unsigned long)state.properties.attempted, (unsigned long)state.properties.submitted,
+                     (unsigned long)state.properties.accepted, (unsigned long)state.properties.rejected,
+                     (unsigned long)state.properties.timeout);
+#endif
             phase = state.phase;
             error = state.error;
             log_due = now + 60000;

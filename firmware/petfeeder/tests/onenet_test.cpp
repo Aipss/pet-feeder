@@ -10,6 +10,13 @@ using namespace petfeeder::onenet;
 
 #define CHECK(x) do { if (!(x)) { std::cerr << __LINE__ << ": " << #x << '\n'; std::exit(1); } } while (false)
 
+#if CONFIG_PETFEEDER_SENSE_IOT
+static_assert(subscription_count == 2);
+static int traces;
+void petfeeder::onenet::trace_property(uint64_t, const char *, int) { ++traces; }
+#else
+static_assert(subscription_count == 4);
+#endif
 namespace {
 constexpr int64_t utc = 1760000000;
 constexpr std::string_view request = R"({"id":"000","version":"1.0","params":{"request_id":"11","target_g":20.125,"created_utc":1760000000}})";
@@ -68,9 +75,9 @@ void transport()
     CHECK(link.state().phase == Phase::WaitingTime);
     CHECK(link.poll(0, true, true, true) == Action::Start);
     link.connected(0);
-    for (uint8_t i = 0; i < 3; ++i) link.suback(i, true, 0);
+    for (uint8_t i = 0; i < subscription_count - 1; ++i) link.suback(i, true, 0);
     CHECK(!link.state().subscribed);
-    link.suback(3, true, 0);
+    link.suback(subscription_count - 1, true, 0);
     CHECK(link.state().subscribed);
     CHECK(link.poll(1, false, true, true) == Action::Stop);
     CHECK(!link.state().subscribed);
@@ -116,6 +123,17 @@ void telemetry()
     state.environment.valid = true;
     CHECK(properties(payload, 2, state));
     CHECK(std::string_view(payload.text.data()).find("bowl_weight_g") != std::string_view::npos);
+    auto &h = state.weight.hopper;
+    h = state.weight.bowl;
+    h.sample_time_ms = 100;
+    h.weight_g = 123.5f;
+    system_state::expire_weight_sample(h, 849);
+    CHECK(properties(payload, 5, state));
+    CHECK(std::string_view(payload.text.data()).find(R"("hopper_weight_g":{"value":123.500})") != std::string_view::npos);
+    system_state::expire_weight_sample(h, 850);
+    CHECK(properties(payload, 6, state));
+    CHECK(std::string_view(payload.text.data()).find("hopper_weight_g") == std::string_view::npos);
+    CHECK(std::string_view(payload.text.data()).find("bowl_weight_g") != std::string_view::npos);
     CHECK(event_fault(payload, 3, 50));
     json = cJSON_Parse(payload.text.data());
     CHECK(json && cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(json, "params"), "device_fault"));
@@ -139,6 +157,14 @@ void telemetry()
     acks.reply(Report::Property, 1, 200, 2);
     acks.reply(Report::Property, 1, 200, 3);
     CHECK(cloud.properties.accepted == 1 && cloud.last_success_ms == 2);
+#if CONFIG_PETFEEDER_SENSE_IOT
+    CHECK(traces == 1);
+    CHECK(acks.submitted(Report::Property, 8, 9, 0));
+    acks.expire(8000);
+    CHECK(acks.submitted(Report::Property, 9, 10, 8001));
+    acks.disconnect();
+    CHECK(traces == 3 && cloud.properties.timeout == 1 && cloud.properties.dropped == 1);
+#endif
     for (int i = 1; i <= 4; ++i) CHECK(acks.submitted(Report::Event, i, i, 0));
     CHECK(!acks.available() && !acks.submitted(Report::Event, 5, 5, 0));
     acks.reply(Report::Event, 1, 400, 0);

@@ -1,3 +1,4 @@
+#include "sense_diag.hpp"
 #include "uart_sensor.hpp"
 #include "board.hpp"
 #include "parser.hpp"
@@ -159,6 +160,7 @@ void run(void *)
                 ESP_LOGI(tag, "%s sample_time_ms=%" PRId64 " valid=%d parsed=%" PRIu32 " bad=%" PRIu32,
                          port->name, s.sample_time_ms, s.valid, port->parsed, port->bad);
             }
+            W2_DIAG("uart");
             report_at = now + 10000;
         }
         system_state::publish_environment_pair({room.channel.state(), tank.channel.state()});

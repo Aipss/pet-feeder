@@ -207,8 +207,20 @@ static_assert(validate_gpio(pins, {true}, true, true) == ResourceError::None);
 #endif
 #endif
 
+#if CONFIG_PETFEEDER_SENSE_IOT
+#if !CONFIG_PETFEEDER_BOARD_DEPLOY || !CONFIG_PETFEEDER_HX_RAW || !CONFIG_PETFEEDER_HX_CAL || !CONFIG_PETFEEDER_UART_ENVIRONMENT || !CONFIG_PETFEEDER_SSD1309
+#error "W2 requires the complete calibrated Deploy dashboard"
+#endif
+#if !CONFIG_PETFEEDER_NETWORK || !CONFIG_PETFEEDER_TIME_SERVICE || !CONFIG_PETFEEDER_ONENET || !CONFIG_MBEDTLS_HAVE_TIME_DATE
+#error "W2 requires trusted time and OneNET TLS"
+#endif
+#if CONFIG_PF_R2_USB || CONFIG_PETFEEDER_UART_PROBE || CONFIG_PETFEEDER_USB_DEBUG || !CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG
+#error "W2 reserves the USB text console, UART sensors and passive GPIOs"
+#endif
+static_assert(pins.servo_en == 1 && pins.servo_pwm == 2);
+#endif
 #if CONFIG_PETFEEDER_HX_RAW
-#if !CONFIG_PETFEEDER_BOARD_DEPLOY || !CONFIG_PETFEEDER_UART_ENVIRONMENT || !CONFIG_PETFEEDER_SSD1309 || CONFIG_PETFEEDER_NETWORK || CONFIG_PETFEEDER_TIME_SERVICE || CONFIG_PETFEEDER_ONENET
+#if !CONFIG_PETFEEDER_SENSE_IOT && (!CONFIG_PETFEEDER_BOARD_DEPLOY || !CONFIG_PETFEEDER_UART_ENVIRONMENT || !CONFIG_PETFEEDER_SSD1309 || CONFIG_PETFEEDER_NETWORK || CONFIG_PETFEEDER_TIME_SERVICE || CONFIG_PETFEEDER_ONENET)
 #error "H04-A requires offline Deploy dashboard"
 #endif
 static_assert(pins.hopper_dt == 40 && pins.hopper_sck == 21 && pins.bowl_dt == 47 && pins.bowl_sck == 14);

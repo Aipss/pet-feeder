@@ -2,7 +2,16 @@
 
 #include "protocol.hpp"
 
+#ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#endif
 namespace petfeeder::onenet {
+#if CONFIG_PETFEEDER_SENSE_IOT
+inline constexpr unsigned subscription_count = 2;
+void trace_property(uint64_t id, const char *stage, int code);
+#else
+inline constexpr unsigned subscription_count = 4;
+#endif
 enum class Action { None, Start, Stop };
 
 class Link {

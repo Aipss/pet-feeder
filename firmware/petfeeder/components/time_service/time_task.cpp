@@ -1,3 +1,4 @@
+#include "sense_diag.hpp"
 #include "time_service.hpp"
 #include "trust.hpp"
 #include "system_state.hpp"
@@ -92,6 +93,7 @@ void task(void *)
         const auto state = system_state::read_time();
         if (state.phase != previous.phase || state.error != previous.error ||
             state.last_sync_ms != previous.last_sync_ms || now >= report_due) {
+            W2_DIAG(state.utc_valid ? "utc_ok" : "utc_wait");
             ESP_LOGI(tag, "phase=%u error=%u valid=%d utc=%lld sync_age_ms=%lld",
                      static_cast<unsigned>(state.phase), static_cast<unsigned>(state.error),
                      state.utc_valid, static_cast<long long>(state.utc_seconds),
