@@ -1,4 +1,5 @@
 #include "peripheral_task.hpp"
+#include "sense_diag.hpp"
 
 #include "board.hpp"
 #include "bus.hpp"
@@ -241,6 +242,7 @@ void report_oled_heap()
                  heap_caps_get_free_size(cap), heap_caps_get_minimum_free_size(cap),
                  heap_caps_get_largest_free_block(cap));
     }
+    W2_DIAG("oled");
     ESP_LOGI(tag, "SSD1309 task stack_min=%u B",
              static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
 }

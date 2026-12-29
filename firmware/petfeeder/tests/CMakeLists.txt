@@ -182,3 +182,12 @@ target_link_libraries(behavior_test PRIVATE vision_core)
 target_compile_options(behavior_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME native_behavior COMMAND behavior_test)
 set_tests_properties(native_behavior PROPERTIES TIMEOUT 15)
+
+add_executable(sense_iot_test onenet_test.cpp ../components/onenet/protocol.cpp
+    ../components/onenet/controller.cpp)
+target_include_directories(sense_iot_test PRIVATE ../components/onenet ../components/system_state)
+target_link_libraries(sense_iot_test PRIVATE vision_core onenet_cjson)
+target_compile_definitions(sense_iot_test PRIVATE CONFIG_PETFEEDER_SENSE_IOT=1)
+target_compile_options(sense_iot_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME native_sense_iot COMMAND sense_iot_test)
+set_tests_properties(native_sense_iot PROPERTIES TIMEOUT 15)

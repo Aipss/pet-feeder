@@ -80,10 +80,10 @@ void Link::connected(int64_t now)
 
 void Link::suback(uint8_t index, bool granted, int64_t now)
 {
-    if (state_.phase != Phase::Subscribing || index >= 4) return;
+    if (state_.phase != Phase::Subscribing || index >= subscription_count) return;
     if (!granted) return fail(Error::Subscription, now);
     subscribed_ |= uint8_t{1} << index;
-    if (subscribed_ == 15) {
+    if (subscribed_ == (1U << subscription_count) - 1) {
         phase(Phase::Online, Error::None);
         backoff_ = 1000;
     }
@@ -157,6 +157,9 @@ void Acks::reply(Report type, uint64_t id, int code, int64_t now)
         if (entry.id && entry.id == id && entry.type == type && !entry.application &&
             now < entry.deadline) {
             entry.application = true;
+#if CONFIG_PETFEEDER_SENSE_IOT
+            if (type == Report::Property) trace_property(id, "REPLY", code);
+#endif
             if (code == 200) {
                 ++stats(type).accepted;
                 state_.last_success_ms = now;
@@ -173,7 +176,12 @@ void Acks::expire(int64_t now)
 {
     for (auto &entry : outstanding_) {
         if (entry.id && now >= entry.deadline) {
-            if (!entry.application) ++stats(entry.type).timeout;
+            if (!entry.application) {
+                ++stats(entry.type).timeout;
+#if CONFIG_PETFEEDER_SENSE_IOT
+                if (entry.type == Report::Property) trace_property(entry.id, "TIMEOUT", -1);
+#endif
+            }
             prune(entry);
         }
     }
@@ -183,7 +191,12 @@ void Acks::disconnect()
 {
     for (auto &entry : outstanding_) {
         if (entry.id) {
-            if (!entry.application) ++stats(entry.type).dropped;
+            if (!entry.application) {
+                ++stats(entry.type).dropped;
+#if CONFIG_PETFEEDER_SENSE_IOT
+                if (entry.type == Report::Property) trace_property(entry.id, "DISCONNECT", -1);
+#endif
+            }
             prune(entry);
         }
     }

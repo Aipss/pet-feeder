@@ -153,11 +153,12 @@ bool header(Payload &b, uint64_t id)
                  static_cast<unsigned long long>(id));
 }
 
+}
+
 bool valid_weight(const system_state::WeightChannelState &w)
 {
     return w.raw_valid && w.calibrated && w.weight_valid && std::isfinite(w.weight_g) &&
            std::abs(w.weight_g) <= 100000;
-}
 }
 
 bool Topics::init(std::string_view product, std::string_view device)
