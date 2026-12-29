@@ -196,3 +196,7 @@ task-00/integration 完成四份 7946462 联合镜像、W2 统计和 Windows 候
 ### INT01-B · ACT06-R1 FINAL 交接
 
 2026-12-30，两份 7946462 PRIVATE 已按 A 线模板生成脱敏交接表。工作站 logs/int01b-field/W2/ACT06-R1-FINAL/ 下 redacted 为脱敏资料，originals 仅限本机受控复核。Windows 包未改变。状态均为 UNREGISTERED，未批准 ACT04 双向转换。待 W2 实装后仅为实际安装版本补充回读、启动和标定保持证据。
+
+### VIS05 离线兼容确认
+
+2026-12-30，7946462 固件保持 5bbca48 的 @V4、@D1 格式和端侧时间语义。B 线 014a74d 原套件 6/6，跨工具合成测试 4/4。两份 PRIVATE 与原部署 ZIP 摘要均未变。新增独立 Windows 采集附件，见 [INT01B-VIS05](integration/INT01B-VIS05.md)。CORE 不产生 @V4。实板证据待 W2。

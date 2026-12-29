@@ -1,0 +1,23 @@
+SYNTHETIC ONLY. No serial access or live measurement.
+VIS05 014a74d51f88052480d9de699f0d49f628c3190a
+W2 7946462628250883f25ce642083385d66a87f3c8
+test_annotation (test_evidence.Checks) ... ok
+test_behavior (test_evidence.Checks) ... ok
+test_timing (test_evidence.Checks) ... ok
+test_discovery (test_addendum.Extra) ... ok
+test_monitor (test_addendum.Extra) ... ok
+test_windows (test_addendum.Extra) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.027s
+
+OK
+test_binding (__main__.Compatibility) ... ok
+test_core (__main__.Compatibility) ... ok
+test_full (__main__.Compatibility) ... ok
+test_interrupted (__main__.Compatibility) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.008s
+
+OK
