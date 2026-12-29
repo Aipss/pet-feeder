@@ -1,1 +1,35 @@
-{"clock":"device_monotonic_ms","fields":{"session_id":"session_id","boot_id":"boot_id","frame_id":"frame_id","seq":"seq","captured_ms":"captured_ms","inference_completed_ms":"inference_completed_ms","vision_published_ms":"vision_published_ms","behavior_completed_ms":"behavior_completed_ms","cat_us":"cat_us","dog_us":"dog_us","fusion_us":"fusion_us","vision_valid":"vision_valid","roi_hit":"roi_hit","presence":"presence","rule_a_state":"rule_a_state","rule_b_state":"rule_b_state","timeout":"timeout"}}
+{
+  "clock": "device_monotonic_ms",
+  "fields": {
+    "session_id": "session_id",
+    "boot_id": "boot_id",
+    "frame_id": "frame_id",
+    "seq": "seq",
+    "captured_ms": "captured_ms",
+    "inference_completed_ms": "inference_completed_ms",
+    "vision_published_ms": "vision_published_ms",
+    "behavior_completed_ms": "behavior_completed_ms",
+    "cat_us": "cat_us",
+    "dog_us": "dog_us",
+    "fusion_us": "fusion_us",
+    "vision_valid": "vision_valid",
+    "roi_hit": "roi_hit",
+    "presence": "presence",
+    "rule_a_state": "rule_a_state",
+    "rule_b_state": "rule_b_state",
+    "timeout": "timeout",
+    "inference_started_ms": "inference_started_ms",
+    "fusion_started_ms": "fusion_started_ms",
+    "bowl_sample_ms": "bowl_sample_ms",
+    "bowl_weight_g": "bowl_weight_g",
+    "rule_a_valid": "rule_a_valid",
+    "rule_b_reason": "rule_b_reason",
+    "epoch": "epoch",
+    "phase": "phase",
+    "behavior_valid": "behavior_valid",
+    "failure": "failure",
+    "cold": "cold",
+    "model_us": "model_us",
+    "model_ms": "model_ms"
+  }
+}

@@ -16,9 +16,22 @@ def cause(x,g):
           'weight_stale':'WeightStale BOWL_TIME','unstable':'Unstable UNSTABLE','calibration':'Calibration CAL',
           'skew':'Skew SKEW','net':'Tare NO_INSTALLATION_EVIDENCE','window':'Window','time':'Time Sequence'}
     return next((k for k,v in sets.items() if x in v.split()),'other')
+def why4(x,k):
+    why='Valid Session Time Sequence Vision VisionStale WeightStale Skew Raw Calibration Tare Weight NonFinite Range Unstable Interference Window Step'.split()[int(x[k])]
+    if why=='Tare':
+        if x['bowl_calibration_rev']!='12':return 'Calibration'
+        if x['bowl_weight_valid']=='0':return 'Weight'
+        if float(x['bowl_weight_g'])<0:return 'Range'
+        if x['bowl_stable']=='0':return 'Unstable'
+    return why
 def samples(p):
     for x in read(p):
-        if 'bstate' in x:
+        if 'skipped' in x and 'behavior_completed_ms' in x:
+            yield dict(source='V4_DEVICE_LOG',session='file',boot=x['boot_id'],stage='monitor',
+                frame=int(x['seq']),ms=int(x['behavior_completed_ms']),g=float(x['bowl_weight_g']),
+                sample=int(x['bowl_sample_ms']),stable=x['bowl_stable']=='1',ok=x['bowl_weight_valid']=='1',
+                A=states[int(x['a'])],B=states[int(x['b'])],aw=why4(x,'ar'),bw=why4(x,'br'),clear=None)
+        elif 'bstate' in x:
             if x['duplicate']=='True':continue
             g=float(x['b'] or 'nan')
             why=x['reason4']

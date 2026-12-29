@@ -126,7 +126,7 @@ def diagnostics(data,source):
     for j,k in enumerate('AB'):
         c=[0,0,0]
         for p,r in zip(data,data[1:]):
-            if r['group']!=p['group'] or not 0<r['t_s']-p['t_s']<2 or p[k]==r[k]:continue
+            if ('frame' in r and r['frame']!=p['frame']+1) or r['group']!=p['group'] or not 0<r['t_s']-p['t_s']<2 or p[k]==r[k]:continue
             c[1 if r[k]=='UNKNOWN' else 2 if p[k]=='UNKNOWN' else 0]+=1
         bars=a.bar(np.arange(3)+.18*(2*j-1),c,.34,label='规则 '+k,color=[blue,green][j])
         a.bar_label(bars,padding=4)
@@ -139,7 +139,7 @@ def skew(data,source):
     begin(7,'视觉与猫碗采样时间偏差',source,len(data))
     x=np.array([r['signed_ms'] for r in data]);y=np.abs(x)
     a=ax(.12,.2,.8,.43)
-    a.plot([r['t_s'] for r in data],x,c=blue,label='碗采样 − 视觉采集')
+    a.plot([r['t_s'] for r in data],x,c=blue,label='视觉采集 − 碗采样')
     a.axhline(750,c=red,ls='--');a.axhline(-750,c=red,ls='--')
     a.set_ylabel('有符号偏差（ms）');a.set_xlabel('设备报告时间（s）')
     for j,(k,t) in enumerate([('有符号',x),('绝对值',y)]):
@@ -248,12 +248,38 @@ def field(p):
         if tm:hist(tm,source,'报告去重后总计时')
         x=[dict(t_s=float(r['ms'])/1000,presence=['UNKNOWN','ABSENT','PRESENT'][int(r['presence'])] if r['vv']=='1' else 'UNKNOWN',
              g=num(r['b']),A=['UNKNOWN','NOT_EATING','EATING'][int(r['a'])],B=['UNKNOWN','NOT_EATING','EATING'][int(r['bstate'])],
-             Awhy=r['ar'],Bwhy=r['br'],group=r['phase']) for r in sub]
+             Awhy=r['ar'],Bwhy=r['br'],group=r['phase'],frame=int(r['frame'])) for r in sub]
         stateplot(2,x,source,'设备报告时间')
         weights([dict(t_s=float(r['bms'])/1000,g=num(r['b']),valid=r['bowl_ok']=='True',stable=r['bs']=='1') for r in sub],source)
         if info['installation_asserted']:
             stateplot(4,x,source,'设备报告时间');diagnostics(x,source)
-        skew([dict(t_s=float(r['ms'])/1000,signed_ms=int(r['skew']),absolute_ms=abs(int(r['skew']))) for r in sub if r['vv']=='1' and r['bowl_ok']=='True' and 0<=int(r['capture'])<=int(r['ms'])],source)
+        skew([dict(t_s=float(r['ms'])/1000,signed_ms=-int(r['skew']),absolute_ms=abs(int(r['skew']))) for r in sub if r['vv']=='1' and r['bowl_ok']=='True' and 0<=int(r['capture'])<=int(r['ms'])],source)
+def v4plots(p,source):
+    from behavior_stats import states,why4
+    from itertools import groupby
+    global out,suffix
+    out=base/('real' if source=='REAL_DEVICE' else 'synthetic')
+    for i,(boot,group) in enumerate(groupby(rows(p/'V4.csv'),lambda r:r['boot_id'])):
+        suffix=f'-V4-{i+1}'
+        label=f'{source}   /   INT01-B 设备记录格式   /   分段 {i+1}'
+        x=[];aligned=[];part=0;prev=None
+        for r in group:
+            t=int(r['behavior_completed_ms'])
+            if t<0:prev=None;continue
+            seq=int(r['seq'])
+            if not prev or seq!=prev+1 or r['source_gap']=='1':part+=1
+            prev=seq
+            x.append(dict(t_s=t/1000,presence=['UNKNOWN','ABSENT','PRESENT'][int(r['presence'])],
+                g=num(r['bowl_weight_g']) if r['bowl_weight_valid']=='1' else np.nan,
+                A=states[int(r['a'])],B=states[int(r['b'])],Awhy=why4(r,'ar'),Bwhy=why4(r,'br'),group=part))
+            tc,tw=int(r['captured_ms']),int(r['bowl_sample_ms'])
+            if r['vision_valid']==r['bowl_weight_valid']=='1' and 0<=tc<=t and 0<=tw<=t:
+                aligned.append(dict(t_s=t/1000,signed_ms=tc-tw,absolute_ms=abs(tc-tw)))
+        if len(x)>1:
+            stateplot(4,x,label,'行为完成时间')
+            diagnostics(x,label)
+        if len(aligned)>1:skew(aligned,label)
+
 def confusion(path):
     global out,suffix
     out=base/'offline_inference'
@@ -279,11 +305,19 @@ def confusion(path):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--input',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--v4-source',choices=['REAL_DEVICE','SYNTHETIC'])
     args=p.parse_args();base=args.output;index=['# 视觉评估图表索引\n'];suffix=''
     for n in ('real','historical_replay','offline_inference','synthetic','pending'):(base/n).mkdir(parents=True,exist_ok=True)
     if (args.input/'frames.csv').exists():field(args.input)
+    elif (args.input/'V4.csv').exists():
+        if not args.v4_source:p.error('explicit --v4-source required')
+        v4plots(args.input,args.v4_source)
     elif (args.input/'pet_truth.csv').exists():confusion(args.input)
-    else:historical(args.input)
+    else:
+        from flow import flow
+        historical(args.input)
+        flow(base/'design')
+        index.append('## B-F11 视觉与猫碗称重融合流程\n\n冻结源码图，VIS04 54ec0e2 STANDALONE。见 tools/vis03/device.cpp、runtime.hpp 与 behavior_core/behavior.cpp。双输入经校验进入两条规则，读出前复核新鲜度。无样本量，不证明行为准确率。文件为 figures/design/B-F11.png、.svg、.csv。\n')
     if (args.input/'handoff').exists():
         index.append('## 待补证据\n\nB-F04 至 B-F06 的真实 FIELD 版本和 B-F07 需要可信同步输入。B-F08 需要独立真实宠物两类标签及对应冻结预测。pending 不含占位图。\n')
     (base/'FIGURE_INDEX.md').write_text('\n'.join(index),encoding='utf8')
