@@ -1,6 +1,6 @@
 """Apply only to the generated DEMO-01-SENSE staging directory."""
 from pathlib import Path
-import sys,shutil
+import sys,shutil,os
 src=Path(__file__).resolve().parent
 dst=Path(sys.argv[1]).resolve()
 if dst!=src.parents[1]/'firmware/petfeeder/build/demo01-src':
@@ -44,3 +44,14 @@ patch('main/sense.cpp',[
                 send(line,count);
             }
             valid=live.rule_a_valid;''')])
+
+mode=os.environ.get('VIS04_MODE','EXPERIMENT_MANUAL')
+if mode=='STANDALONE':
+    with (v/'CMakeLists.txt').open('a') as f:
+        f.write('\ntarget_compile_definitions(${COMPONENT_LIB} PUBLIC VIS04_STANDALONE=1)\n')
+    # Initialize the observer even when USB driver setup fails.
+    patch('main/sense.cpp',[
+        ('    petfeeder::vis03::start();',''),
+        ('void demo_start(){','void demo_start(){\n    petfeeder::vis03::start();')])
+elif mode!='EXPERIMENT_MANUAL':
+    raise ValueError('unknown VIS04_MODE')

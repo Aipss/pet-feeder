@@ -29,6 +29,11 @@ inline bool trusted(const WeightChannelState &b, int64_t now) {
         std::isfinite(b.weight_g) && b.weight_g>=0 && b.weight_g<=100000 &&
         b.sample_time_ms>=0 && now>=b.sample_time_ms && now-b.sample_time_ms<weight_stale_ms;
 }
+// Fixed original bowl on its validated Rev12 installation only.
+// This is a net-weight plausibility check, not a physical presence sensor.
+inline bool installed(const WeightChannelState &b,int64_t now) {
+    return trusted(b,now) && b.stable && b.raw_adc>-8388608 && b.raw_adc<8388607;
+}
 // Volatile manual metadata only. Scope one observed boot and one empty-bowl check.
 struct Consent {
     int64_t since=-1;
@@ -61,8 +66,12 @@ public:
         if (!e.failure) { last=e.frame; have=true; }
         VisionSnapshot v{e.vision,e.captured,e.inferred,e.published};
         if (e.failure) v.vision.valid=false;
+#ifdef VIS04_STANDALONE
+        e.net=installed(e.bowl,now);
+#else
         e.net=e.confirmed_at>=0 && now>=e.confirmed_at && now-e.confirmed_at<1500000 &&
               calibrated(e.bowl,12) && calibrated(e.hopper,7);
+#endif
         // This build cannot dispense. With no operator assertion of an undisturbed
         // session, the auxiliary observation must also remain unavailable.
         e.result=tracker.update({v,e.bowl,now,e.boot,e.boot,e.net,!e.net});
@@ -86,8 +95,13 @@ inline Result inspect(const Event &e,const WeightState &w,int64_t now,int64_t co
     else if(now-e.bowl.sample_time_ms>=weight_stale_ms) why=Reason::WeightStale;
     else if(!trusted(w.bowl,now) || !w.bowl.stable ||
             w.bowl.sample_time_ms<e.bowl.sample_time_ms) why=Reason::Weight;
+#ifdef VIS04_STANDALONE
+    else if(!installed(w.bowl,now)) why=Reason::Weight;
+    (void)consent;
+#else
     else if(consent<0 || consent!=e.confirmed_at || !Consent{consent}.active(now) ||
             !calibrated(w.hopper,7)) why=Reason::Tare;
+#endif
     if(why!=Reason::Valid) {
         r.rule_a_valid=false;
         r.rule_a_state=r.rule_b_state=State::Unknown;
