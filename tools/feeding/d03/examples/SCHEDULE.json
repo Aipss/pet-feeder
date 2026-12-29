@@ -1,0 +1,40 @@
+{
+  "input": {
+    "mode": "SIMULATED",
+    "request_id": "demo-01",
+    "source": "SCHEDULE",
+    "target_g": 12,
+    "session_id": "test",
+    "status": "ACCEPTED_SIMULATED",
+    "created_at": "2026-12-30T03:00:00+08:00",
+    "expires_at": "2026-12-30T03:00:20+08:00",
+    "schedule_id": "plan1",
+    "scheduled_at": "2026-12-30T03:00:00+08:00"
+  },
+  "backend": "SIMULATION",
+  "id": "62",
+  "states": [
+    "CREATED",
+    "INTENT",
+    "ACK_UNKNOWN",
+    "ACK",
+    "RUNNING",
+    "PWM_END",
+    "ACTION_RESULT",
+    "INTENT",
+    "ACK_UNKNOWN",
+    "ACK",
+    "RUNNING",
+    "PWM_END",
+    "ACTION_RESULT",
+    "WEIGHT",
+    "COMPLETED"
+  ],
+  "request_accepted": true,
+  "execution_completed": true,
+  "physical_stop_confirmed": false,
+  "position_confirmed": false,
+  "weight_confirmed": true,
+  "final": "COMPLETED",
+  "retry": "REPLAY"
+}

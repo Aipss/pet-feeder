@@ -1,0 +1,10 @@
+{
+  "source": "SIMULATION",
+  "visit_id": "fixture-1",
+  "valid": true,
+  "age_ms": 100,
+  "presence": "PRESENT",
+  "rule_a_valid": true,
+  "rule_a_state": "Eating",
+  "rule_b_state": "Unknown"
+}
