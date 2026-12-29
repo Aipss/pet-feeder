@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>PetFeeder · D01 双路称重</title>
+<style>BASE
+body{max-width:1380px;margin:auto;padding:3vh 4vw}nav,section,.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}nav{justify-content:space-between}strong{font-size:1.4rem}small{color:var(--muted)}button,select,input{font:inherit;padding:.6em .85em;border:1px solid var(--line);background:white;color:var(--ink);border-radius:8px}button,select{cursor:pointer}button:hover,button.on,#play{background:var(--teal);color:white}section{margin:18px 0}article{padding:2vw;background:white;border-radius:18px;border:1px solid var(--line)}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1em;margin:20px 0}b{display:block;font-size:1.5em}#badge{color:var(--teal);font-weight:bold}#weight{height:32vh;min-height:220px}svg{width:100%;height:100%}#seek{flex:1;accent-color:var(--teal)}#message{padding:1em;background:#fdf4e5;border-radius:8px;white-space:pre-wrap}input[type=number]{width:8em}[hidden]{display:none!important}
+</style>
+<nav><strong>PetFeeder　<small>D01 / 离线工作台</small></strong><span id="badge"></span></nav>
+<section id="tabs"></section>
+<article><div class="bar"><select id="files"></select><small id="origin"></small></div>
+<section id="lab" hidden><input id="upload" type="file" accept=".csv">开始 s<input id="start" type="number">结束 s<input id="end" type="number"><button id="calc">计算稳定端点</button></section>
+<div id="cards"></div><div id="weight"></div>
+<section><button id="play">开始</button><button id="again">重播</button><input type="range" id="seek" min="0" max="1000"><span id="clock"></span>
+<select id="speed"><option>0.25</option><option selected>1</option><option>2</option><option>8</option><option>32</option></select>倍
+<select id="span"><option>1</option><option>2</option><option>30</option><option>60</option><option selected>300</option><option>1600</option></select>秒
+<button id="export">导出 SVG</button></section><div id="message"></div></article>
+<p style="margin-top:1em"><small>仅文件回放 · 无设备连接　|　重量单位 g　|　过程读数未经终值确认　|　模拟用例按 C++ 轨迹播放</small></p>
+<input hidden id="metric" value="bowl">
+<script>CODE</script></html>

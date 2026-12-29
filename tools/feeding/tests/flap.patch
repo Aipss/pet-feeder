@@ -1,0 +1,28 @@
+--- a/firmware/petfeeder/components/feeding/flap_port.hpp
++++ b/firmware/petfeeder/components/feeding/flap_port.hpp
+@@ -48,6 +48,7 @@
+     bool on=false;
+     uint64_t job=0,consumed=0;
+     int64_t now=0,started=0,due=0,end=0;
++    int64_t last_h=-1,last_b=-1;
+     float previous=0,prev_loss=0;
+     unsigned remaining_ms=500,motion=0,cycles=0,run=0;
+     DispenseState s{};
+@@ -90,7 +91,7 @@
+         if(s.active)return Submission::Busy;
+         if(s.recovery_required || !io.ready() || !io.closed())return Submission::FaultLocked;
+         if(id==job || r.request_id==s.request_id)return Submission::Duplicate;
+-        job=id;s={};s.active=s.enabled=true;s.request_id=r.request_id;s.target_g=s.remaining_g=r.target_g;
++        last_h=last_b=-1;job=id;s={};s.active=s.enabled=true;s.request_id=r.request_id;s.target_g=s.remaining_g=r.target_g;
+         s.phase=dispense::Phase::Precheck;remaining_ms=500;motion=cycles=0;previous=prev_loss=0;return Submission::Queued;
+     }
+     void cancel(uint32_t id)override{if(s.active && id==s.request_id)finish(Reason::Cancelled);}
+@@ -105,6 +106,8 @@
+             x.sample_time_ms>=0&&x.sample_time_ms<=t&&t-x.sample_time_ms<system_state::weight_stale_ms&&std::isfinite(x.weight_g);};
+         auto &b=w.bowl,&h=w.hopper;
+         if(!valid(b,12)||!valid(h,7)||std::abs(b.sample_time_ms-h.sample_time_ms)>250)return finish(Reason::WeightInvalid);
++        if(h.sample_time_ms<last_h || b.sample_time_ms<last_b)return finish(Reason::InvalidTime);
++        last_h=h.sample_time_ms;last_b=b.sample_time_ms;
+         const bool stable=b.stable&&h.stable;
+         if(step==Idle){
+             if(!stable)return finish(Reason::WeightUnstable);
