@@ -1,5 +1,6 @@
 #include "sense_diag.hpp"
 #include <cmath>
+#include <sys/time.h>
 #include "onenet.hpp"
 
 #include "controller.hpp"
@@ -32,7 +33,11 @@
 
 namespace petfeeder::onenet {
 #if CONFIG_PETFEEDER_SENSE_IOT
+#if CONFIG_INT01B
+using sense::boot_id;
+#else
 static uint32_t boot_id;
+#endif
 void trace_property(uint64_t id, const char *stage, int code)
 {
     if (!boot_id) boot_id = esp_random() | 1U;
@@ -111,6 +116,9 @@ struct Session {
         n.packet = e.msg_id;
         switch (id) {
         case MQTT_EVENT_CONNECTED:
+#if CONFIG_INT01B
+            ++sense::mqtt_connections;
+#endif
             W2_DIAG("mqtt_connected");
             n.signal = Signal::Connected;
             s.revoked.store(false);
@@ -143,6 +151,9 @@ struct Session {
                     n.error = Error::Authentication;
                 } else if (n.tls_flags || (err.esp_tls_stack_err && !err.esp_transport_sock_errno)) {
                     n.error = Error::Tls;
+#if CONFIG_INT01B
+                    ++sense::tls_failures;
+#endif
                 }
             }
             break;
@@ -404,12 +415,24 @@ struct Reports {
 #endif
         ++state.properties.attempted;
         const auto id = sequence++;
+#if CONFIG_PETFEEDER_SENSE_IOT
+        timeval tv{};
+        const bool clock_ok = s.time.utc_valid && gettimeofday(&tv, nullptr) == 0 &&
+                              std::abs(int64_t(tv.tv_sec) - s.time.utc_seconds) <= 2;
+        const auto utc_ms = int64_t(tv.tv_sec) * 1000 + tv.tv_usec / 1000;
+        const auto times = sample_times(s, utc_ms, now_ms());
+        const bool encoded = clock_ok && acks.available() && properties(payload, id, s, &times);
+#else
         const bool encoded = acks.available() && properties(payload, id, s);
+#endif
         if (encoded) ++state.properties.generated;
         const auto packet = encoded ? session.send(Topic::Property, payload) : -1;
         const bool submitted = acks.submitted(Report::Property, id, packet, now);
 #if CONFIG_PETFEEDER_SENSE_IOT
         trace_property(id, submitted ? "SUBMIT" : "FAILED", packet);
+        ESP_LOGI("W2","STAMP sid=%08lx id=%llu hu=%lld bu=%lld utc=%lld encoded=%d",
+                 (unsigned long)boot_id, (unsigned long long)id, (long long)times.hopper,
+                 (long long)times.bowl, (long long)utc_ms, encoded);
         const auto &h = s.weight.hopper;
         const auto &b = s.weight.bowl;
         ESP_LOGI("W2","PAIR sid=%08lx id=%llu seq=%lu hv=%d bv=%d hs=%d bs=%d hr=%lu br=%lu ht=%lld bt=%lld hg=%.3f bg=%.3f",
@@ -492,6 +515,13 @@ void run()
         }
         acks.expire(now);
         inbound(state, acks, remote, snapshot, now);
+#if CONFIG_PETFEEDER_SENSE_IOT
+        static bool first_ack;
+        if (!first_ack && state.properties.accepted) {
+            first_ack = true;
+            W2_DIAG("first_ack");
+        }
+#endif
         reports.collect(snapshot, state, remote, now);
         reports.telemetry(snapshot, state, acks, now);
         state.inbound_dropped += session.inbound_dropped.exchange(0);

@@ -11,6 +11,7 @@
 #include "vision_task.hpp"
 #if CONFIG_INT01B
 #include "esp_random.h"
+#include "integrated.hpp"
 #ifdef VIS04_STANDALONE
 #include "device.hpp"
 #endif
@@ -129,6 +130,7 @@ extern "C" void app_main()
     ESP_ERROR_CHECK(gpio_config(&safe));
     ESP_ERROR_CHECK(heap_caps_register_failed_alloc_callback(petfeeder::sense::failed));
 #if CONFIG_INT01B
+    petfeeder::integration::logging_start();
     petfeeder::sense::boot_id = esp_random() | 1U;
 #ifdef VIS04_STANDALONE
     petfeeder::vis03::start(petfeeder::sense::boot_id);
@@ -140,6 +142,9 @@ extern "C" void app_main()
     W2_DIAG("boot");
     if (gpio_get_level(GPIO_NUM_1) || gpio_get_level(GPIO_NUM_2)) {
         ESP_LOGE("W2", "inhibit readback high, startup blocked");
+#if CONFIG_INT01B
+        petfeeder::integration::drain();
+#endif
         return;
     }
 #endif
@@ -206,6 +211,9 @@ extern "C" void app_main()
     // Stagger NVS/sensor startup and first inference before Wi-Fi/TLS allocation.
     for (int i = 0; i < 100; ++i) {
         vTaskDelay(pdMS_TO_TICKS(100));
+#if CONFIG_INT01B
+        petfeeder::integration::drain();
+#endif
         const auto w = petfeeder::system_state::read_weight();
         if (!w.hopper.raw_valid || !w.bowl.raw_valid) continue;
 #if CONFIG_PETFEEDER_SENSE_IOT_FULL
@@ -254,5 +262,8 @@ extern "C" void app_main()
         false
 #endif
     );
+#endif
+#if CONFIG_INT01B
+    petfeeder::integration::monitor();
 #endif
 }

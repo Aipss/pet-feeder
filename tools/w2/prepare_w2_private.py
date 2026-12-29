@@ -31,6 +31,9 @@ def assignment(data, name):
 def check_env():
     require((ROOT/'.git').is_file() and git('branch','--show-current')=='task-c/sense-iot',
             'dedicated linked worktree required')
+    check_files()
+
+def check_files():
     for p in (WIFI,CLOUD,CA):
         name = str(p.relative_to(ROOT))
         require(p.resolve()==p and not git('ls-files','--',name)

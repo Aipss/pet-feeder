@@ -1,6 +1,6 @@
 #include "sense_diag.hpp"
 #include "vision_task.hpp"
-#ifdef VIS04_STANDALONE
+#if CONFIG_INT01B && defined(VIS04_STANDALONE)
 #include "device.hpp"
 #endif
 
@@ -84,16 +84,21 @@ bool process_frame(CatDetect &cat, DogDetect &dog, uint32_t &frame_id)
             camera::JpegFrame jpeg;
             if (!jpeg.valid()) {
                 system_state::invalidate_vision(VisionReason::CaptureError);
-#ifdef VIS04_STANDALONE
+#if CONFIG_INT01B && defined(VIS04_STANDALONE)
                 vis03::emit(frame_id, 1);
 #endif
                 ESP_LOGW(TAG, "JPEG capture failed");
                 return false;
             }
+#if CONFIG_INT01B && defined(VIS04_STANDALONE)
+            ++sense::camera_frames;
+            sense::frame_held = 1;
+#endif
             captured_ms = jpeg.captured_ms();
             if (!jpeg.decode(decoded)) {
                 system_state::invalidate_vision(VisionReason::DecodeError);
-#ifdef VIS04_STANDALONE
+#if CONFIG_INT01B && defined(VIS04_STANDALONE)
+                sense::frame_held = 0;
                 vis03::emit(frame_id, 2, captured_ms);
 #endif
                 ESP_LOGW(TAG, "JPEG decode failed");
@@ -106,11 +111,14 @@ bool process_frame(CatDetect &cat, DogDetect &dog, uint32_t &frame_id)
         }
 
         // Same sequence point as S01, immediately after a successful decode.
+#if CONFIG_INT01B && defined(VIS04_STANDALONE)
+        sense::frame_held = 0;
+#endif
         ++frame_id;
         const auto &image = decoded.image();
         if (!infer(cat, dog, image, result)) {
             system_state::invalidate_vision(VisionReason::InferenceError);
-#ifdef VIS04_STANDALONE
+#if CONFIG_INT01B && defined(VIS04_STANDALONE)
             vis03::emit(frame_id, 3, captured_ms, result.completed_ms, -1, result.cat_us, result.dog_us);
 #endif
             ESP_LOGW(TAG, "Detector result exceeded the configured capacity");
@@ -118,7 +126,8 @@ bool process_frame(CatDetect &cat, DogDetect &dog, uint32_t &frame_id)
         }
         const auto &batch = result.detections;
         const auto roi = evaluate_roi(batch.entries.data(), batch.count, image.width, image.height);
-#ifdef VIS04_STANDALONE
+#if CONFIG_INT01B && defined(VIS04_STANDALONE)
+        ++sense::inferences;
         const auto roi_ms = esp_timer_get_time() / 1000;
         float best = -1;
         for (size_t i = 0; i < batch.count; ++i) {
@@ -126,7 +135,7 @@ bool process_frame(CatDetect &cat, DogDetect &dog, uint32_t &frame_id)
         }
 #endif
         system_state::publish_vision(roi, frame_id, captured_ms, result.completed_ms);
-#ifdef VIS04_STANDALONE
+#if CONFIG_INT01B && defined(VIS04_STANDALONE)
         vis03::emit(frame_id, 0, captured_ms, result.completed_ms, roi_ms,
                     result.cat_us, result.dog_us, best);
 #endif
@@ -143,7 +152,7 @@ void vision_task(void *)
     W2_DIAG("camera_before");
     if (camera::init() != ESP_OK) {
         system_state::invalidate_vision(VisionReason::CaptureError);
-#ifdef VIS04_STANDALONE
+#if CONFIG_INT01B && defined(VIS04_STANDALONE)
         vis03::emit(0, 4);
 #endif
         vTaskDelete(nullptr);
@@ -152,11 +161,16 @@ void vision_task(void *)
     vTaskDelay(pdMS_TO_TICKS(1000));
 
     W2_DIAG("camera_after");
+    W2_DIAG("models_before");
     CatDetect cat;
     DogDetect dog;
+    W2_DIAG("models_after");
     uint32_t frame_id = 0;
     while (true) {
         const bool processed = process_frame(cat, dog, frame_id);
+#if CONFIG_INT01B && defined(VIS04_STANDALONE)
+        if (!processed) ++sense::camera_errors;
+#endif
         if (processed && (frame_id == 1 || frame_id % 20 == 0)) {
             W2_DIAG(frame_id == 1 ? "first_inference" : "inference");
             const auto snapshot = system_state::read_vision();

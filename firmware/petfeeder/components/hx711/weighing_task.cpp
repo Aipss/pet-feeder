@@ -426,12 +426,13 @@ void run(void *)
         service(bowl, hopper);
 #endif
         auto now = now_ms();
-        system_state::publish_weight({bowl.snapshot(now), hopper.snapshot(now)});
+        const system_state::WeightState samples{bowl.snapshot(now), hopper.snapshot(now)};
+        system_state::publish_weight(samples);
 #if CONFIG_PETFEEDER_SENSE_IOT
         if (now - last >= 10000) {
             W2_DIAG("hx");
-            const auto h = hopper.snapshot(now);
-            const auto b = bowl.snapshot(now);
+            const auto &h = samples.hopper;
+            const auto &b = samples.bowl;
             ESP_LOGI(tag, "W2 HX hrev=%lu brev=%lu hv=%d bv=%d hs=%d bs=%d stack=%u",
                      (unsigned long)h.calibration_revision, (unsigned long)b.calibration_revision,
                      h.weight_valid, b.weight_valid, h.stable, b.stable,

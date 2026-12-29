@@ -97,7 +97,11 @@ struct ResultEvent {
 };
 
 bool valid_weight(const system_state::WeightChannelState &w);
-bool properties(Payload &payload, uint64_t id, const Snapshot &state);
+struct SampleTimes {
+    int64_t hopper, bowl, environment, vision;
+};
+SampleTimes sample_times(const Snapshot &s, int64_t utc_ms, int64_t monotonic_ms);
+bool properties(Payload &payload, uint64_t id, const Snapshot &state, const SampleTimes *times = nullptr);
 bool event_result(Payload &payload, uint64_t id, const ResultEvent &event);
 bool event_fault(Payload &payload, uint64_t id, int reason);
 bool service_reply(Payload &payload, const Service &service, CommandState status);

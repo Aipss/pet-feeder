@@ -196,7 +196,13 @@ void run_station()
         } else if (have) {
             switch (e.kind) {
             case EventKind::Associated: station.associated(now); break;
-            case EventKind::GotIp: station.got_ip(e.ipv4, now); W2_DIAG("wifi_ip"); break;
+            case EventKind::GotIp:
+                station.got_ip(e.ipv4, now);
+#if CONFIG_INT01B
+                ++sense::wifi_connections;
+#endif
+                W2_DIAG("wifi_ip");
+                break;
             case EventKind::LostIp: station.lost_ip(now); break;
             case EventKind::Disconnected:
                 station.disconnected(e.reason, auth_failure(e.reason), now);

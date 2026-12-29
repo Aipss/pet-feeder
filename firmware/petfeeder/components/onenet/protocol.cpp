@@ -332,8 +332,29 @@ int fault_reason(const Snapshot &s)
     return 0;
 }
 
-bool properties(Payload &b, uint64_t id, const Snapshot &s)
+SampleTimes sample_times(const Snapshot &s, int64_t utc_ms, int64_t monotonic_ms)
 {
+    // Timestamp an invalidation at detection, never backdate it to an old sample.
+    auto stamp = [&](bool valid, int64_t sample) {
+        return valid && sample >= 0 && sample <= monotonic_ms
+            ? utc_ms - (monotonic_ms - sample) : utc_ms;
+    };
+    return {stamp(valid_weight(s.weight.hopper), s.weight.hopper.sample_time_ms),
+            stamp(valid_weight(s.weight.bowl), s.weight.bowl.sample_time_ms),
+            stamp(s.environment.valid, s.environment.sample_time_ms),
+            stamp(s.vision.vision.valid, s.vision.captured_ms)};
+}
+
+bool properties(Payload &b, uint64_t id, const Snapshot &s, const SampleTimes *times)
+{
+    struct Stamp {
+        char text[32]{};
+        explicit Stamp(int64_t ms) {
+            if (ms > 0) std::snprintf(text, sizeof(text), ",\"time\":%lld", (long long)ms);
+        }
+    };
+    const Stamp ht(times ? times->hopper : 0), bt(times ? times->bowl : 0),
+                et(times ? times->environment : 0), vt(times ? times->vision : 0);
     const char *yes = "true", *no = "false";
     const auto boolean = [=](bool value) { return value ? yes : no; };
     const bool bowl = valid_weight(s.weight.bowl), hopper = valid_weight(s.weight.hopper);
@@ -344,23 +365,24 @@ bool properties(Payload &b, uint64_t id, const Snapshot &s)
     const auto &f = s.feeding;
     const int fault = fault_reason(s);
     if (!header(b, id) ||
-        !b.add("\"vision_valid\":{\"value\":%s},\"bowl_weight_valid\":{\"value\":%s},"
-               "\"hopper_weight_valid\":{\"value\":%s},\"environment_valid\":{\"value\":%s},"
+        !b.add("\"vision_valid\":{\"value\":%s%s},\"bowl_weight_valid\":{\"value\":%s%s},"
+               "\"hopper_weight_valid\":{\"value\":%s%s},\"environment_valid\":{\"value\":%s%s},"
                "\"auto_feeding_enabled\":{\"value\":%s},\"feeding_active\":{\"value\":%s},"
                "\"feeding_state\":{\"value\":%u},\"daily_feeding_count\":{\"value\":%lu},"
                "\"daily_feeding_g\":{\"value\":%.3f},\"cooldown_remaining_s\":{\"value\":%lu},"
                "\"fault_active\":{\"value\":%s},\"fault_reason\":{\"value\":%d},"
                "\"time_valid\":{\"value\":%s}",
-               boolean(s.vision.vision.valid), boolean(bowl), boolean(hopper), boolean(environment),
+               boolean(s.vision.vision.valid), vt.text, boolean(bowl), bt.text,
+               boolean(hopper), ht.text, boolean(environment), et.text,
                boolean(f.auto_enabled), boolean(f.active), static_cast<unsigned>(f.phase),
                static_cast<unsigned long>(f.daily_count), static_cast<double>(f.daily_mg) / 1000,
                static_cast<unsigned long>((uint64_t{f.cooldown_remaining_ms} + 999) / 1000),
                boolean(fault != 0), fault, boolean(s.time.utc_valid))) return false;
-    if (s.vision.vision.valid && !b.add(",\"pet_present\":{\"value\":%s}", boolean(s.vision.vision.pet_present))) return false;
-    if (bowl && !b.add(",\"bowl_weight_g\":{\"value\":%.3f}", static_cast<double>(s.weight.bowl.weight_g))) return false;
-    if (hopper && !b.add(",\"hopper_weight_g\":{\"value\":%.3f}", static_cast<double>(s.weight.hopper.weight_g))) return false;
-    if (environment && !b.add(",\"temperature_c\":{\"value\":%.2f},\"humidity_rh\":{\"value\":%.2f}",
-                              static_cast<double>(env.temperature_c), static_cast<double>(env.humidity_rh))) return false;
+    if (s.vision.vision.valid && !b.add(",\"pet_present\":{\"value\":%s%s}", boolean(s.vision.vision.pet_present), vt.text)) return false;
+    if (bowl && !b.add(",\"bowl_weight_g\":{\"value\":%.3f%s}", static_cast<double>(s.weight.bowl.weight_g), bt.text)) return false;
+    if (hopper && !b.add(",\"hopper_weight_g\":{\"value\":%.3f%s}", static_cast<double>(s.weight.hopper.weight_g), ht.text)) return false;
+    if (environment && !b.add(",\"temperature_c\":{\"value\":%.2f%s},\"humidity_rh\":{\"value\":%.2f%s}",
+                              static_cast<double>(env.temperature_c), et.text, static_cast<double>(env.humidity_rh), et.text)) return false;
     if (s.net.rssi_valid && !b.add(",\"wifi_rssi\":{\"value\":%d}", s.net.rssi_dbm)) return false;
     return b.add("}}");
 }
