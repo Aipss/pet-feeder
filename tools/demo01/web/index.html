@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PetFeeder · 智能宠物健康检测与自动喂食系统</title><link rel="stylesheet" href="/style.css">
+<body>
+<header><div class="logo"><svg width="34" height="34" viewBox="0 0 40 40" fill="white"><ellipse cx="8" cy="16" rx="3.5" ry="5" transform="rotate(-24 8 16)"/><ellipse cx="16" cy="10" rx="3.5" ry="5"/><ellipse cx="25" cy="10" rx="3.5" ry="5"/><ellipse cx="33" cy="16" rx="3.5" ry="5" transform="rotate(24 33 16)"/><path d="M9 29Q9 25 16 19Q20 15 25 20Q35 29 29 33Q26 35 21 32Q10 36 9 29"/></svg></div><strong>PetFeeder</strong><span class="subtitle">智能宠物健康检测与自动喂食系统</span>
+<div class="grow"></div><span class="pill" id="mode"></span><time id="clock"></time><button id="screen" title="全屏显示">⛶ 全屏</button></header>
+<main>
+<section class="tools">
+<input id="port" value="COM17" maxlength="6" aria-label="串口"><button id="connect">连接</button>
+<select id="files" aria-label="历史记录"></select><button id="replay">回放</button>
+<button id="pause">暂停</button><select id="speed" aria-label="倍速"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option><option>8×</option><option>16×</option></select>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="回放进度"><small id="elapsed"></small>
+<button id="record">● 记录</button><a href="/csv" download="PetFeeder.csv">导出 CSV</a><button class="primary" id="lab">模拟与实验 ↗</button>
+</section>
+<div class="info"><span id="source"></span><div class="grow"></div><span id="health"></span><span id="lock">执行器锁定 · 无控制输出</span></div>
+<section class="top">
+<article class="camera"><div class="heading"><h2>喂食区视觉</h2><span id="presence"></span></div>
+<div class="scene"><div class="view"><img id="photo" hidden alt="设备 JPEG"><div id="placeholder"><svg width="50" viewBox="0 0 48 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12Q4 9 7 9H14L18 4H30L34 9H41Q44 9 44 12V33Q44 36 41 36H7Q4 36 4 33Z"/><circle cx="24" cy="22" r="9"/></svg><div id="noimg">图像未接入</div></div><div class="roi" id="roiArea">ROI · 喂食区域</div></div>
+<div class="frame" id="frame"></div><div id="frameAge"></div></div>
+<div class="stats" id="stats"></div></article>
+<div class="sensors" id="sensors"></div>
+</section>
+<section class="bottom">
+<article><div class="heading"><h2>双路重量 <small>g</small></h2><select id="span" aria-label="曲线范围"><option value="30">30 秒</option><option selected value="60">1 分钟</option><option value="300">5 分钟</option></select><button data-plot="weight">SVG ↓</button></div><div class="plot" id="weight"></div></article>
+<article><div class="heading"><h2>指标趋势</h2><select id="metric" aria-label="趋势指标"><option value="temp">温度 °C</option><option value="rh">湿度 %RH</option><option value="bowl">猫碗 g</option><option value="fps">帧率 FPS</option></select><button data-plot="env">SVG ↓</button></div><div class="plot" id="env"></div></article>
+<article><div class="heading"><h2>系统事件</h2><small id="ec"></small></div><div id="events"></div></article>
+</section>
+<footer><span id="detail"></span><span>DEMO-01　·　进入喂食区不代表进食</span></footer>
+</main>
+<dialog id="panel"><div class="heading"><h2>喂食决策与实验</h2><button id="exit">关闭 ×</button></div>
+<p class="notice">仅本地软件模拟 · 不向设备发送指令 · 不计入真实喂食账本</p>
+<div class="row"><label>目标 <input type="number" id="target" min="5" max="50" value="20" step="1"> g</label><button id="manual">模拟人工请求</button><button id="timer">30 秒后请求</button><button id="auto">开启自动判断</button></div>
+<p>自动条件：宠物进入区域、猫碗 ≤ 5 g，每次到访一次。模拟保留余粮 5 g，冷却 30 分钟，本次服务会话最多 3 次、60 g。</p>
+<div class="heading"><h2>人工转移实验</h2><button id="move" class="primary">锁定初值并记录</button></div>
+<p>实际称重反馈 · 执行器未启用 · 不构成自动出粮精度验收</p>
+<div id="experiment"></div>
+<div class="heading"><h2>本地实验与模拟记录</h2><small>独立 CSV · records</small></div><div id="history"></div><div id="panelMsg"></div>
+</dialog>
+<div id="toast" hidden></div>
+<script src="/app.js"></script></body></html>

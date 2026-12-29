@@ -1,0 +1,1 @@
+CONFIG_PF_R3_DIAG=y

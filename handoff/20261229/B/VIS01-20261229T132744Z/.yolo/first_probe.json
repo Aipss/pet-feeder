@@ -1,0 +1,21 @@
+{
+  "settings_version": "0.0.6",
+  "datasets_dir": "/mnt/data/aipss/PetFeeder/handoff/20261229/B/VIS01-20261229T132744Z/datasets",
+  "weights_dir": "weights",
+  "runs_dir": "runs",
+  "uuid": "df59b18d19555e93ac39a94ade9521cc63ed25541eddfb7a1be66f6fae9803b4",
+  "sync": true,
+  "api_key": "",
+  "openai_api_key": "",
+  "clearml": true,
+  "comet": true,
+  "dvc": true,
+  "hub": true,
+  "mlflow": true,
+  "neptune": true,
+  "raytune": true,
+  "tensorboard": false,
+  "wandb": false,
+  "vscode_msg": true,
+  "openvino_msg": true
+}

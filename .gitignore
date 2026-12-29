@@ -1,2 +1,50 @@
-build/
-*private*
+# ESP-IDF generated files
+/firmware/*/build/
+/firmware/*/managed_components/
+/firmware/*/sdkconfig.old
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Local credentials and image captures
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/captures/
+/logs/captures/
+/tools/vision_debugger/captures/
+
+/firmware/petfeeder/components/network/wifi_credentials.private.hpp
+
+/firmware/petfeeder/components/onenet/onenet_credentials.private.hpp
+/dist/windows_flash/
+
+# Local builds, field evidence and external checkouts
+/dist/
+/logs/
+/reference/
+/docs/reference/*.[jJ][pP][gG]
+/docs/reference/*.png
+**/captures/
+*.private.*
+*.p12
+*.pfx
+*.der
+*.bin
+*.elf
+*.map
+*.zip
+*.log
+*.tmp
+.DS_Store
+/.vscode/
+/.idea/
+
+# Local records containing the physical board's USB/MAC identity
+/docs/session_log.md
+/docs/usb_transport.md

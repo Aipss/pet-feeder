@@ -1,0 +1,4 @@
+# Preserve existing bytes in field templates and patch inputs.
+*.csv -text whitespace=cr-at-eol
+*.patch -text -whitespace
+*.sh text eol=lf

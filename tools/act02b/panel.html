@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>PetFeeder · 执行器回放</title>
+<style>/*CSS*/
+body{overflow:auto}main{display:block;padding-top:3vh}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin:2rem 0}article{min-height:108px}b{font-size:1.5rem}#bar{width:100%}#line{width:100%;height:24vh}#mode{background:#ffe9be;color:#823e01;padding:.6rem}select{width:200px}</style>
+<header><strong>PetFeeder　/　DEMO-01</strong><span id="mode">模拟喂食 · 无硬件控制</span></header>
+<main><select id="scenario"></select> <button id="play">播放 / 暂停</button>　导入台架记录 <input type=file id="file" accept=".json" style="width:240px">
+<div id="cards"></div><svg id="line" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg><input type=range id="bar" min=0 value=0>
+<p id="hint">绿色为碗增重，橙色为仓减重。所有控制参数和曲线均为模拟数据。</p></main>
+<script>
+const runs=/*DATA*/,q=id=>document.getElementById(id),bar=q('bar'),sel=q('scenario');let rows,timer;
+function cards(p){q('cards').replaceChildren(...Object.entries(p).map(([k,v])=>{let el=document.createElement('article'),b=document.createElement('b');el.textContent=k;b.textContent=v??'—';el.append(b);return el}))}
+function show(){let r=rows[bar.value];cards({'时间 ms':r.ms,'来源':r.source,'目标 g':r.target_g,'挡板':r.gate,'阶段':r.state,'碗增重 g':r.bowl_gain_g,'仓减重 g':r.hopper_loss_g,'PWM 命令 µs':r.pulse_us,'实测 µs':null,'结果':r.result,'原因':r.reason,'循环次数':r.cycles})}
+function load(){clearInterval(timer);timer=null;rows=runs[sel.value];q('mode').textContent='模拟喂食 · 无硬件控制';bar.max=rows.length-1;bar.value=bar.max;bar.disabled=false;show();q('line').innerHTML=['hopper_loss_g','bowl_gain_g'].map((k,j)=>'<polyline fill="none" stroke="'+['#dc792c','#008b79'][j]+'" stroke-width="3" points="'+rows.map((r,i)=>[i*1000/Math.max(1,rows.length-1),190-7*r[k]].join(',')).join(' ')+'"/>').join('');}
+Object.keys(runs).forEach(k=>sel.add(new Option(k,k)));sel.onchange=load;bar.oninput=show;q('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;return}if(bar.disabled)return;if(bar.value===bar.max)bar.value=0;timer=setInterval(()=>{show();if(bar.value===bar.max){clearInterval(timer);timer=null}else bar.stepUp()},20)};
+q('file').onchange=async e=>{let r=JSON.parse(await e.target.files[0].text());if(!r.last||!Array.isArray(r.width_us))return;clearInterval(timer);timer=null;bar.disabled=true;q('line').replaceChildren();q('mode').textContent='导入台架日志 · 来源待核验';cards({'阶段':r.last.frame,'PWM 命令 µs':r.command_us,'实测 µs':r.width_us?.join(' / '),'周期 µs':r.period_us?.join(' / '),'故障':r.last.fault,'原因':r.event,'数字采集':r.digital_samples_ok,'完整交换':r.exchange})};load()
+</script></html>

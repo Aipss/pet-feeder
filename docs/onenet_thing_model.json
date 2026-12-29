@@ -1,0 +1,577 @@
+{
+  "properties": [
+    {
+      "identifier": "pet_present",
+      "name": "宠物在场",
+      "dataType": {
+        "type": "bool",
+        "specs": {
+          "false": "否",
+          "true": "是"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "vision_valid",
+      "name": "视觉有效",
+      "dataType": {
+        "type": "bool",
+        "specs": {
+          "false": "否",
+          "true": "是"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "bowl_weight_g",
+      "name": "食盆重量",
+      "dataType": {
+        "type": "double",
+        "specs": {
+          "min": "-100000",
+          "max": "100000",
+          "step": "0.001",
+          "unit": "g"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "bowl_weight_valid",
+      "name": "食盆重量有效",
+      "dataType": {
+        "type": "bool",
+        "specs": {
+          "false": "否",
+          "true": "是"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "hopper_weight_g",
+      "name": "粮仓重量",
+      "dataType": {
+        "type": "double",
+        "specs": {
+          "min": "-100000",
+          "max": "100000",
+          "step": "0.001",
+          "unit": "g"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "hopper_weight_valid",
+      "name": "粮仓重量有效",
+      "dataType": {
+        "type": "bool",
+        "specs": {
+          "false": "否",
+          "true": "是"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "temperature_c",
+      "name": "温度",
+      "dataType": {
+        "type": "double",
+        "specs": {
+          "min": "-45",
+          "max": "130",
+          "step": "0.01",
+          "unit": "°C"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "humidity_rh",
+      "name": "相对湿度",
+      "dataType": {
+        "type": "double",
+        "specs": {
+          "min": "0",
+          "max": "100",
+          "step": "0.01",
+          "unit": "%"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "environment_valid",
+      "name": "温湿度有效",
+      "dataType": {
+        "type": "bool",
+        "specs": {
+          "false": "否",
+          "true": "是"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "auto_feeding_enabled",
+      "name": "自动喂食策略启用",
+      "dataType": {
+        "type": "bool",
+        "specs": {
+          "false": "否",
+          "true": "是"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "feeding_active",
+      "name": "喂食活跃",
+      "dataType": {
+        "type": "bool",
+        "specs": {
+          "false": "否",
+          "true": "是"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "feeding_state",
+      "name": "喂食状态",
+      "dataType": {
+        "type": "int32",
+        "specs": {
+          "min": "0",
+          "max": "6",
+          "step": "1",
+          "unit": ""
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "daily_feeding_count",
+      "name": "每日计入次数",
+      "dataType": {
+        "type": "int32",
+        "specs": {
+          "min": "0",
+          "max": "1000000",
+          "step": "1",
+          "unit": ""
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "daily_feeding_g",
+      "name": "每日计入重量",
+      "dataType": {
+        "type": "double",
+        "specs": {
+          "min": "0",
+          "max": "35184372088.832",
+          "step": "0.001",
+          "unit": "g"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "cooldown_remaining_s",
+      "name": "冷却剩余",
+      "dataType": {
+        "type": "int32",
+        "specs": {
+          "min": "0",
+          "max": "4294968",
+          "step": "1",
+          "unit": "s"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "fault_active",
+      "name": "故障活跃",
+      "dataType": {
+        "type": "bool",
+        "specs": {
+          "false": "否",
+          "true": "是"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "fault_reason",
+      "name": "故障原因",
+      "dataType": {
+        "type": "int32",
+        "specs": {
+          "min": "0",
+          "max": "399",
+          "step": "1",
+          "unit": ""
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "time_valid",
+      "name": "UTC有效",
+      "dataType": {
+        "type": "bool",
+        "specs": {
+          "false": "否",
+          "true": "是"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    },
+    {
+      "identifier": "wifi_rssi",
+      "name": "Wi-Fi信号",
+      "dataType": {
+        "type": "int32",
+        "specs": {
+          "min": "-128",
+          "max": "127",
+          "step": "1",
+          "unit": "dBm"
+        }
+      },
+      "functionType": "u",
+      "accessMode": "r",
+      "desc": ""
+    }
+  ],
+  "events": [
+    {
+      "identifier": "device_fault",
+      "name": "设备故障",
+      "functionType": "u",
+      "eventType": "error",
+      "desc": "",
+      "outputData": [
+        {
+          "identifier": "reason",
+          "name": "故障原因",
+          "dataType": {
+            "type": "int32",
+            "specs": {
+              "min": "1",
+              "max": "399",
+              "step": "1",
+              "unit": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "identifier": "feeding_result",
+      "name": "喂食最终结果",
+      "functionType": "u",
+      "eventType": "info",
+      "desc": "",
+      "outputData": [
+        {
+          "identifier": "request_id",
+          "name": "请求标识",
+          "dataType": {
+            "type": "string",
+            "specs": {
+              "length": "20"
+            }
+          }
+        },
+        {
+          "identifier": "dispense_id",
+          "name": "出粮事务标识",
+          "dataType": {
+            "type": "string",
+            "specs": {
+              "length": "10"
+            }
+          }
+        },
+        {
+          "identifier": "elapsed_ms",
+          "name": "处理耗时",
+          "dataType": {
+            "type": "int64",
+            "specs": {
+              "min": "0",
+              "max": "4294967295",
+              "step": "1",
+              "unit": "ms"
+            }
+          }
+        },
+        {
+          "identifier": "target_g",
+          "name": "目标重量",
+          "dataType": {
+            "type": "double",
+            "specs": {
+              "min": "0",
+              "max": "50",
+              "step": "0.001",
+              "unit": "g"
+            }
+          }
+        },
+        {
+          "identifier": "source",
+          "name": "请求来源",
+          "dataType": {
+            "type": "int32",
+            "specs": {
+              "min": "0",
+              "max": "3",
+              "step": "1",
+              "unit": ""
+            }
+          }
+        },
+        {
+          "identifier": "result",
+          "name": "最终状态",
+          "dataType": {
+            "type": "int32",
+            "specs": {
+              "min": "0",
+              "max": "15",
+              "step": "1",
+              "unit": ""
+            }
+          }
+        },
+        {
+          "identifier": "reason",
+          "name": "结束原因",
+          "dataType": {
+            "type": "int32",
+            "specs": {
+              "min": "0",
+              "max": "1100",
+              "step": "1",
+              "unit": ""
+            }
+          }
+        },
+        {
+          "identifier": "measurement_valid",
+          "name": "重量结果有效",
+          "dataType": {
+            "type": "bool",
+            "specs": {
+              "false": "否",
+              "true": "是"
+            }
+          }
+        },
+        {
+          "identifier": "bowl_delta_g",
+          "name": "食盆净增",
+          "dataType": {
+            "type": "double",
+            "specs": {
+              "min": "-200000",
+              "max": "200000",
+              "step": "0.001",
+              "unit": "g"
+            }
+          }
+        },
+        {
+          "identifier": "hopper_delta_g",
+          "name": "粮仓净减",
+          "dataType": {
+            "type": "double",
+            "specs": {
+              "min": "-200000",
+              "max": "200000",
+              "step": "0.001",
+              "unit": "g"
+            }
+          }
+        },
+        {
+          "identifier": "error_g",
+          "name": "测量误差",
+          "dataType": {
+            "type": "double",
+            "specs": {
+              "min": "-200050",
+              "max": "200050",
+              "step": "0.001",
+              "unit": "g"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "identifier": "feed_once",
+      "name": "单次喂食",
+      "functionType": "u",
+      "callType": "sync",
+      "desc": "同步回复仅表示请求提交状态，最终结果由 feeding_result 上报",
+      "input": [
+        {
+          "identifier": "request_id",
+          "name": "业务命令标识",
+          "dataType": {
+            "type": "string",
+            "specs": {
+              "length": "13"
+            }
+          }
+        },
+        {
+          "identifier": "target_g",
+          "name": "目标重量",
+          "dataType": {
+            "type": "double",
+            "specs": {
+              "min": "5",
+              "max": "50",
+              "step": "0.001",
+              "unit": "g"
+            }
+          }
+        },
+        {
+          "identifier": "created_utc",
+          "name": "创建UTC秒",
+          "dataType": {
+            "type": "int64",
+            "specs": {
+              "min": "1704067200",
+              "max": "4102444799",
+              "step": "1",
+              "unit": "s"
+            }
+          }
+        }
+      ],
+      "output": [
+        {
+          "identifier": "status",
+          "name": "提交状态",
+          "dataType": {
+            "type": "int32",
+            "specs": {
+              "min": "0",
+              "max": "15",
+              "step": "1",
+              "unit": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "identifier": "cancel_feed",
+      "name": "取消喂食",
+      "functionType": "u",
+      "callType": "sync",
+      "desc": "同步回复仅表示请求提交状态，最终结果由 feeding_result 上报",
+      "input": [
+        {
+          "identifier": "request_id",
+          "name": "业务命令标识",
+          "dataType": {
+            "type": "string",
+            "specs": {
+              "length": "13"
+            }
+          }
+        },
+        {
+          "identifier": "target_id",
+          "name": "目标请求标识",
+          "dataType": {
+            "type": "string",
+            "specs": {
+              "length": "13"
+            }
+          }
+        },
+        {
+          "identifier": "created_utc",
+          "name": "创建UTC秒",
+          "dataType": {
+            "type": "int64",
+            "specs": {
+              "min": "1704067200",
+              "max": "4102444799",
+              "step": "1",
+              "unit": "s"
+            }
+          }
+        }
+      ],
+      "output": [
+        {
+          "identifier": "status",
+          "name": "提交状态",
+          "dataType": {
+            "type": "int32",
+            "specs": {
+              "min": "0",
+              "max": "15",
+              "step": "1",
+              "unit": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

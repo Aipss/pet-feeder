@@ -1,0 +1,6 @@
+date,point,net,V,B_removed,servo_removed,USB,logic,source,meter_model,resolution,elapsed
+2026-12-27,U4.2,5V_SERVO,0,YES,YES,ON,unchanged,user_DMM,,,
+2026-12-27,C40.1,VBAT_B,0,YES,YES,ON,unchanged,user_DMM,,,
+2026-12-27,R3.2,GPIO1,0,YES,YES,ON,unchanged,user_DMM,,,
+2026-12-27,R4.1,Q5_GATE,0,YES,YES,ON,unchanged,user_DMM,,,
+2026-12-27,Q5.3,ENA_B,0,YES,YES,ON,unchanged,user_DMM,,,

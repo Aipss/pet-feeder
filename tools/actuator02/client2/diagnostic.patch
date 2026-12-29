@@ -1,0 +1,175 @@
+--- diagnostic.py
++++ diagnostic.py
+@@ -9,7 +9,7 @@
+ CLASSES=set("IMMEDIATE_LOW TRANSIENT_READBACK_HIGH PERSISTENT_HIGH REBOUND_HIGH OUTPUT_LATCH_HIGH CONFIG_FAULT SHUTDOWN_UNCONFIRMED".split())
+ EVENTS=set("status challenge enabled off end diagnostic denied busy full".split())
+ NUMERIC="""id GPIO1 fault ms start_us off_us high_read low_read at_us beats valid invalid seq missing gap_us
+-tx_fail lost trunc malformed requested_level output_latch input_level input_enable output_enable
++rx cmds log_drop tx_fail lost trunc malformed requested_level output_latch input_level input_enable output_enable
+ gpio_hold config_ok raw_in raw_out raw_oe off_applied low_now pending inject samples first_input
+ first_latch first_physical input_bits latch_bits first_us anomaly_us first_low_us first_low_n
+ last_us rebound retries extra_off pre_fault""".split()
+@@ -65,7 +65,18 @@
+ 
+ 
+ def loss(d):
+-    return any(d[k] for k in ("tx_fail","lost","trunc","invalid","missing","malformed"))
++    return (any(d[k] for k in ("lost","trunc","invalid","missing","malformed"))
++            or d["tx_fail"]!=d["log_drop"] or d.get("window_error",False))
++
++
++def pristine(d,state="off"):
++    return (d["state"]==state and not any(d[k] for k in
++        ("GPIO1","requested_level","fault","samples","output_latch","start_us","off_us",
++         "retries","pending","pre_fault","high_read","beats","valid","seq","anomaly_us"))
++        and d["low_now"] and d["low_read"]==int(state=="off") and gpio_ok(d) and not loss(d) and
++        d["reason"]=="idle" and d["trigger"]=="idle" and d["result"]=="none" and
++        ((state=="off" and not d["id"] and not d["ms"]) or
++         (state=="armed" and d["id"] and d["ms"]==100)))
+ 
+ 
+ def decode_burst(d):
+@@ -105,6 +116,7 @@
+     expected=("OUTPUT_LATCH_HIGH" if latch else "REBOUND_HIGH" if rebound else
+               "PERSISTENT_HIGH" if all(seq) else "TRANSIENT_READBACK_HIGH" if any(seq) else "IMMEDIATE_LOW")
+     require(d["class"] in (expected,"CONFIG_FAULT","SHUTDOWN_UNCONFIRMED"),"classification mismatch")
++    d["observed_sequence"]=expected
+     require(d["fault"] or (not any(seq) and not latch and not rebound and not d["pre_fault"]
+             and d["class"]!="CONFIG_FAULT"),"missing fault latch")
+     d["rebound_observed"]=bool(rebound)
+@@ -115,7 +127,7 @@
+     d["initial_result"]=("CONFIG_FAULT" if not d["first_config_ok"] else
+         "OUTPUT_LATCH_HIGH" if d["first_latch"] else "INPUT_HIGH" if d["first_input"] else "LOW")
+     d["window_us"]=d["off_us"]-d["start_us"] if d["start_us"] else None
+-    d["digital_only"]=bool(d["class"]=="IMMEDIATE_LOW" and not loss(d) and gpio_ok(d)
++    d["digital_only"]=bool(d["class"]=="IMMEDIATE_LOW" and not d["tx_fail"] and not loss(d) and gpio_ok(d)
+         and d["state"]=="off" and d["reason"]==d["trigger"]=="deadline" and d["high_read"] and
+         d["id"] and d["ms"]==100 and d["start_us"]>0 and d["off_us"]==d["first_us"] and
+         d["first_config_ok"] and d["off_us"]>d["start_us"] and not d["retries"] and
+@@ -132,6 +144,8 @@
+         self.first=None
+         self.final=None
+         self.events=[]
++        self.baseline=None
++        self.bad=False
+ 
+     def feed(self,chunk):
+         self.buf+=chunk
+@@ -141,6 +155,13 @@
+             if b"@R2" not in raw and b"@ACT" not in raw:
+                 continue
+             d=parse(raw.removesuffix(b"\r"))
++            if self.baseline is None:
++                self.baseline=(d["tx_fail"],d["log_drop"])
++            d["tx_fail_base"],d["log_drop_base"]=self.baseline
++            d["tx_fail_delta"]=d["tx_fail"]-d["tx_fail_base"]
++            d["log_drop_delta"]=d["log_drop"]-d["log_drop_base"]
++            self.bad |= bool(loss(d) or d["tx_fail_delta"] or d["log_drop_delta"])
++            d["window_error"]=self.bad
+             require(not self.latched or d["fault"],"fault latch disappeared")
+             self.latched |= bool(d["fault"])
+             if self.last:
+@@ -152,11 +173,14 @@
+                 self.first=key
+             self.events.append(d["event"])
+             if "short" in d:
+-                d["complete_exchange"]=(self.events==["status","challenge","enabled","end","diagnostic"]
++                d["complete_exchange"]=(self.events==["status","status","challenge","status","enabled","end","diagnostic"]
+                     and d["valid"]==d["beats"]==d["seq"]==2 and not loss(d))
++                d["digital_only"] &= not loss(d)
+                 if self.final:
+                     require(self.final["short"]==d["short"],"burst overwritten")
+                 if self.final and d["event"]=="off" and self.final["event"]=="diagnostic":
++                    self.final["complete_exchange"] &= bool(not loss(d) and d["off_applied"] and not d["requested_level"])
++                    self.final["stop_counters"]={k:d[k] for k in ("lost","trunc","tx_fail","log_drop","window_error")}
+                     self.final["post_stop"]={k:d[k] for k in ("state","fault","GPIO1","output_latch","retries","class","config_ok")}
+                     self.final["digital_only"] &= bool(d["digital_only"])
+                 else:
+@@ -172,7 +196,10 @@
+ def summary(d):
+     lines=[f'{PROFILE} {d["event"]} state={d["state"]} fault={d["fault"]} reason={d["reason"]}',
+            f'GPIO1={d["GPIO1"]} OUT={d["output_latch"]} GPIO2={d["gpio2_mode"]} config_ok={d["config_ok"]} rail=unknown']
++    lines.append(f'tx_fail={d["tx_fail"]} log_drop={d["log_drop"]} lost={d["lost"]} trunc={d["trunc"]} '
++                 f'tx_delta={d.get("tx_fail_delta")} log_delta={d.get("log_drop_delta")} window_error={loss(d)}')
+     if "short" in d:
++        lines.append(f'observed_sequence={d["observed_sequence"]} (samples only, firmware class retained)')
+         lines.extend([
+             f'first IN={d["first_input"]} OUT={d["first_latch"]} config_ok={d["first_config_ok"]} initial={d["initial_result"]}',
+             f'class={d["class"]} path={d["path"]} window_us={d["window_us"]} retries={d["retries"]} before={d["rewrite_before"]} burst={d["rewrite_fast"]}',
+@@ -214,6 +241,8 @@
+     with path.open("rb") as f:
+         for chunk in iter(lambda:f.read(512),b""):
+             list(stream.feed(chunk))
++    if stream.last and not stream.final and stream.last["event"]=="status" and b"@" not in stream.buf:
++        return stream.last
+     stream.finish()
+     if stream.final["event"]=="diagnostic" and "post_stop" not in stream.final:
+         stream.final["complete_exchange"]=False
+@@ -316,41 +345,55 @@
+                 d=self.wait("off",1)
+                 require(d["off_applied"] and not d["requested_level"],"no STOP acknowledgement")
+                 return d
++            require(action in ("status","once"),"unknown action")
+             self.send(b"diag status\n")
+             status=self.wait("status",1)
++            if not pristine(status):
++                if action=="once":
++                    raise ValueError("preflight refused: "+summary(status))
++                return status
++            def next_frame(prev,event,command,expected_state):
++                self.passive()
++                self.send(command)
++                d=self.wait(event,1)
++                require(pristine(d,expected_state) and d["cmds"]==prev["cmds"]+1 and
++                        d["rx"]==prev["rx"]+len(command) and d["at_us"]>prev["at_us"],
++                        "unsafe or stale "+event+": "+summary(d))
++                self.passive()
++                return d
++            until=time.monotonic()+.25
++            while time.monotonic()<until:
++                self.passive()
++                time.sleep(.005)
++            status=next_frame(status,"status",b"diag status\n","off")
++            status["stable_preflight"]=True
+             if action=="status":
+                 return status
+-            require(action=="once" and not self.queued and b"@" not in self.frames.buf,"unexpected preflight data")
+-            def ready(d,state):
+-                return (d["state"]==state and not any(d[k] for k in
+-                    ("GPIO1","requested_level","fault","samples","output_latch","start_us","off_us","retries"))
+-                    and d["low_now"] and gpio_ok(d) and not loss(d) and d["reason"]=="idle")
+-            require(ready(status,"off") and status["id"]==0,"not pristine, keep latch")
+             # Consume even cancelled or uncertain attempts. No retry after an ARM.
+             require(reserve is not None,"no reservation")
+             reserve()
+             stop_needed=True
+             before=time.monotonic()
+             self.expires=before+14
+-            self.send(b"diag arm B_REMOVED SERVO_REMOVED\n")
+-            d=self.wait("challenge",1)
++            d=next_frame(status,"challenge",b"diag arm B_REMOVED SERVO_REMOVED\n","armed")
+             token=d["id"]
+-            require(token and ready(d,"armed") and d["ms"]==100,"invalid challenge")
+             text=f"ISOLATED {token}"
+             require(ask(f"Battery B and servo unplugged. Type {text} > ")==text and
+                     time.monotonic()-before<14,"authorization cancelled or expired")
+-            self.passive()
+-            require(time.monotonic()-before<14,"expired")
++            armed=next_frame(d,"status",b"diag status\n","armed")
++            require(armed["id"]==token and time.monotonic()-before<14,"expired or token changed")
+             started=time.monotonic()
+             self.send(f"diag GO {token}\n".encode())
+             d=self.wait("diagnostic",.7,token,started)
+             self.frames.finish()
+-            require(d["ms"]==100 and not d["pending"],"incomplete diagnostic")
++            require(d["ms"]==100 and not d["pending"] and not self.queued,"incomplete diagnostic")
+             # The deadline has already fired. Retain the original completed frame
+             # and check the response to one independent final STOP as well.
+             stop_needed=False
+             self.send(b"\x03")
+             ack=self.wait("off",.7,token)
++            self.frames.finish()
++            require(not self.queued and self.frames.final is d,"unexpected final frame")
+             require(ack["off_applied"] and not ack["requested_level"],"no STOP acknowledgement")
+             d["post_stop"]={k:ack[k] for k in ("state","fault","GPIO1","output_latch","retries","class","config_ok")}
+             d["digital_only"] &= bool(ack["digital_only"])

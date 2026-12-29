@@ -1,0 +1,18 @@
+--- a/power_control.hpp
++++ b/power_control.hpp
+@@ -141,6 +141,7 @@
+             cause = Cause::internal;
+         }
+         if (physical || latch) retry_low();
++        pins.after(*this,t);
+     }
+     [[gnu::always_inline]] void check(int64_t now, bool tick_sample = false) {
+         // Deadline path begins with W1TC. No diagnostic scan or retry before it.
+@@ -219,6 +220,7 @@
+         if (r.op == Op::status) return true;
+ #if CONFIG_PF_R3_DIAG
+         if (trace.pending()) return false;
++        if (r.op == Op::arm && (previous || trace.samples || r.value != 100)) return false;
+ #endif
+         if (!connected || phase == Phase::fault) return false;
+         if (Dry && r.op == Op::simulate && phase == Phase::off && r.value >= 100 &&

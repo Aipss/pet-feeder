@@ -1,0 +1,9 @@
+{
+  "width": 320,
+  "height": 240,
+  "roi": [0, 160, 320, 240],
+  "normalized_roi": [0.0, 0.6666666666666666, 1.0, 1.0],
+  "confidence_threshold": 0.6,
+  "roi_overlap_threshold": 0.2,
+  "min_bbox_area_ratio": 0.0
+}

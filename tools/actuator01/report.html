@@ -1,0 +1,44 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>ACTUATOR-01 · 旋转挡板闭环记录</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:3vw;background:#f6f6f0;color:#142e33;font:16px/1.6 system-ui,sans-serif}header,section{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+small{font-weight:700;letter-spacing:2px;color:#006758}h1{font-size:clamp(24px,4vw,38px);margin:10px 0}p{margin:5px 0 18px}article{background:white;border:1px solid #d4ded8;border-radius:16px;padding:20px;margin:12px 0}
+select{padding:10px;font-size:16px;border-radius:6px;background:white}strong{display:block;font:600 24px/1.6 monospace}label{color:#486167}#bar{width:100%;accent-color:#007366}svg{width:100%;display:block;margin:10px 0}table{font:14px/1.45 monospace;width:100%;text-align:left;border-collapse:collapse}td,th{border-bottom:1px solid #e2e7e2;padding:6px 2px}tr.current{background:#e0f5f0}#r{color:#a04010;font-weight:700}aside{overflow:auto}footer{color:#486167;font-size:14px}
+</style>
+<header><small>PETFEEDER / ACTUATOR-01</small><small>SIM · 仅模拟数据 · 硬件未放行</small></header>
+<h1>旋转挡板的间歇式定量出粮</h1>
+<p>先确认关门，等待两路称重稳定，再用粮仓减重判断是否补粮。目标 20 g，允许误差 ±2 g。</p>
+<section><label>模拟场景　<select id="cases"></select></label><span id="r"></span></section>
+<article><section id="metrics"></section>
+<svg id="plot" viewBox="0 0 940 296" role="img" aria-label="模拟粮仓减重与碗增重曲线"></svg>
+<section><span style="color:#006758">━ 粮仓减重</span><span style="color:#b05d08">┄ 碗增重</span><span>阴影为目标范围 · 横轴为秒</span></section>
+<input id="bar" type="range" aria-label="回放时间" min="0"><div id="info"></div></article>
+<article><b>状态转换记录</b><aside><table><thead><tr><th>秒</th><th>状态</th><th>关门证据</th><th>PWM / µs</th><th>已判定减重 / g</th></tr></thead><tbody id="steps"></tbody></table></aside></article>
+<footer>曲线显示含噪声的模拟原始差值，表格仅在稳定后更新。模拟传感器提供关门信号。实物尚无已验证的关门反馈，模拟结果不计入实机验收。</footer>
+<script>
+const all=__TRACES__, el=id=>document.getElementById(id), cases=el("cases"),bar=el("bar");
+const names=["正常闭环","卡粮","未关门","持续漏粮","运动超时","取消","初始位置未知","称重过期","触碰猫碗","失联","落粮不入碗","超调","出粮不足","手动移动"];
+Object.keys(all).forEach((k,i)=>cases.add(new Option(names[i],k)));
+let rows,plot,xx,indices;
+function load(){
+ rows=all[cases.value];let f=rows[rows.length-1],h=rows[0].h,b=rows[0].b;
+ el("r").textContent=f.result+" · "+f.reason;
+ bar.max=rows.length-1;bar.value=bar.max;
+ xx=i=>55+850*i/Math.max(1,rows.length-1);
+ let ymax=Math.max(25,...rows.map(a=>Math.max(h-a.h,a.b-b))),y=v=>254-230*v/ymax;
+ plot='<rect x="55" y="'+y(22)+'" width="850" height="'+(y(18)-y(22))+'" fill="#e0f5f0"/>';
+ for(let n=0;n<=ymax;n+=5)plot+='<path d="M55 '+y(n)+'H905" stroke="#dce5de"/><text x="6" y="'+(y(n)+5)+'">'+n+' g</text>';
+ for(let i=0;i<=5;i++)plot+='<text x="'+(40+i*170)+'" y="285">'+((20+(f.ms-20)*i/5)/1000).toFixed(2)+'</text>';
+ for(let k=0;k<2;k++)plot+='<polyline fill="none" stroke="'+(k?'#b05d08':'#006758')+'" stroke-dasharray="'+(k?'8 6':'none')+'" stroke-width="3" points="'+rows.map((a,i)=>xx(i)+','+y(k?a.b-b:h-a.h)).join(' ')+'"/>';
+ indices=rows.map((a,i)=>i).filter(i=>!i||rows[i].state!=rows[i-1].state);
+ el("steps").innerHTML=indices.map(i=>{let a=rows[i];return '<tr id="s'+i+'">'+[a.ms/1000,a.state,a.close_proof,a.pulse_us,a.hopper_loss_g].map(v=>'<td>'+v+'</td>').join('')+'</tr>'}).join('');
+ update()
+}
+function update(){
+ let i=+bar.value,a=rows[i];el("metrics").innerHTML=[["已判定减重",a.hopper_loss_g+" g"],["已判定增重",a.bowl_gain_g+" g"],["质量差",a.mass_difference_g+" g"],["累计运动",a.runtime_ms+" ms"]].map(([k,v])=>'<label>'+k+'<strong>'+v+'</strong></label>').join('');
+ el("plot").innerHTML=plot+'<path d="M'+xx(i)+' 10V260" stroke="#30495f" stroke-width="2"/>';
+ el("info").textContent=a.ms/1000+' s · '+a.source+' · '+a.state+' · '+a.gate+' · '+a.cycles+' 次开闭请求 · '+a.pulses+' 次运动脉冲';
+ let idx=indices.filter(j=>j<=i).pop();indices.forEach(j=>el('s'+j).className=j==idx?'current':'')
+}
+cases.onchange=load;bar.oninput=update;load();
+</script></html>
