@@ -31,6 +31,7 @@ struct Journal {
     }
     Move &intent(Cmd c,int64_t now){
         require(e->action_seq<12 && s.data.last_command<UINT64_MAX);
+        cut("pending_cut");
         auto &m=e->actions[e->action_seq++];
         m.command_id=++s.data.last_command;
         m.at=now;
@@ -206,6 +207,7 @@ struct Runner {
         e.payload=hash;e.h0=i.weight.hopper.weight_g;e.b0=i.weight.bowl.weight_g;
         j.mark("CREATED",base);
         cut("R02");
+        if(mode=="fail_reserve")s.injection="R17";
         fd::Request req{id,fd::Source(src),target,base,1};
         if(!src)ctl.set_auto(true);
         ctl.tick(i,src?&req:nullptr);
@@ -252,6 +254,7 @@ struct Runner {
                     e.delivered=e.b1-e.b0;e.residual=e.h0-e.h1-e.delivered;
                     j.mark("WEIGHT",b.now);
                     cut("R09");
+                    if(mode=="fail_finish")s.injection="R17";
                 }
                 ctl.tick(i);
                 e.terminal=!(s.data.quota.flags&fd::Ledger::pending);
@@ -268,6 +271,7 @@ struct Runner {
         require(false);
     }
 };
+#ifndef D03_EMBED_FIXTURE
 int main(int argc,char **argv)try{
     require(argc==6);
     mode=argv[1];
@@ -301,6 +305,7 @@ int main(int argc,char **argv)try{
             r.base=1000+int64_t(k)*86400000;
             r.run(k,1,20,"x");
             require(!strcmp(s.find(k)->state,"COMPLETED"));
+            require(r.ctl.contains(k) && r.ctl.contains(1)==(k<=16));
             if(k==17 || k==32 || k==33 || k==64){
                 auto &tx=r.b.adapter.transactions();
                 auto n=tx.snapshot().last_ticket;
@@ -321,3 +326,4 @@ int main(int argc,char **argv)try{
     }else r.run(stoull(argv[2]),stoi(argv[3]),stof(argv[4]),argv[5]);
     return 0;
 }catch(const exception &ex){cerr<<"HOLD "<<ex.what()<<endl;return 70;}
+#endif
