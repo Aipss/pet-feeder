@@ -8,8 +8,11 @@ CN = timezone(timedelta(hours=8), 'Asia/Shanghai')
 def now():
     return datetime.now(CN)
 
+CAPABILITIES = dict(min_target_g=5, max_target_g=20, default_target_g=20, step_g=1)
+TARGET_ERROR = '目标重量须为 5–20 整克'
+
 def grams(g):
-    return type(g) is int and 5 <= g <= 50
+    return type(g) is int and CAPABILITIES['min_target_g'] <= g <= CAPABILITIES['max_target_g']
 
 def due(day, hm):
     return datetime.fromisoformat(str(day)+'T'+hm).replace(tzinfo=CN)
@@ -66,7 +69,9 @@ class Store:
             items = []
             for row in self.db.execute('SELECT * FROM plans ORDER BY time,id'):
                 p = dict(row)
-                p['enabled'] = bool(p['enabled'])
+                p['stored_enabled'] = bool(p['enabled'])
+                p['blocked_reason'] = None if grams(p['target_g']) else TARGET_ERROR
+                p['enabled'] = p['stored_enabled'] and not p['blocked_reason']
                 d = due(t.date(),p['time'])
                 if d <= t:
                     d += timedelta(days=1)
@@ -113,8 +118,10 @@ class Store:
             delay = (t-scheduled).total_seconds() if scheduled else None
             if exp <= t:
                 state,reason = 'EXPIRED','请求已过期'
-            elif not grams(g) or exp > t+timedelta(seconds=120):
-                state,reason = 'REJECTED','仅支持 5–50 整克，有效期最多 120 秒'
+            elif not grams(g):
+                state,reason = 'REJECTED',TARGET_ERROR
+            elif exp > t+timedelta(seconds=120):
+                state,reason = 'REJECTED','有效期最多 120 秒'
             else:
                 try:
                     state,reason = self.adapter.decide(p,self.fault)
@@ -126,22 +133,19 @@ class Store:
                          scheduled_at=scheduled.isoformat() if scheduled else None,
                          delay_s=delay,status=state,reason=reason)
             if self.host and state=='ACCEPTED_SIMULATED':
-                if g>20:
-                    event.update(status='REJECTED',reason='D01 仅支持 5–20 g')
-                else:
-                    number=self.db.execute('INSERT INTO d01_ids(rid) VALUES(?)',(rid,)).lastrowid
-                    try:
-                        d=self.host.run(event,number)
-                        event['d01']=d
-                        if d['decision']!='ACCEPTED':
-                            event.update(status='EXPIRED' if d['reason']=='Expired' else 'REJECTED',
-                                         reason='D01 模拟拒绝 · '+d['reason'])
-                        elif d['result']['status']=='COMPLETED':
-                            event.update(reason='D01 模拟完成，未实际出粮')
-                        else:
-                            event.update(status='FAILED',reason='D01 模拟未完成 · '+d['result']['reason'])
-                    except Exception:
-                        event.update(status='FAILED',reason='D01 模拟接口不可用')
+                number=self.db.execute('INSERT INTO d01_ids(rid) VALUES(?)',(rid,)).lastrowid
+                try:
+                    d=self.host.run(event,number)
+                    event['d01']=d
+                    if d['decision']!='ACCEPTED':
+                        event.update(status='EXPIRED' if d['reason']=='Expired' else 'REJECTED',
+                                     reason='D01 模拟拒绝 · '+d['reason'])
+                    elif d['result']['status']=='COMPLETED':
+                        event.update(reason='D01 模拟完成，未实际出粮')
+                    else:
+                        event.update(status='FAILED',reason='D01 模拟未完成 · '+d['result']['reason'])
+                except Exception:
+                    event.update(status='FAILED',reason='D01 模拟接口不可用')
             self.db.execute('INSERT INTO audit VALUES(?,?,?)',(rid,plan,json.dumps(event)))
             return event
 
@@ -149,6 +153,8 @@ class Store:
         with self.lock:
             t = self.clock()
             for p in self.db.execute('SELECT * FROM plans WHERE enabled=1'):
+                if not grams(p['target_g']):
+                    continue
                 d = due(t.date(),p['time'])
                 if not (datetime.fromisoformat(p['updated']) <= d <= t < d+timedelta(seconds=self.window)):
                     continue

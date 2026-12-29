@@ -13,7 +13,7 @@
 |POST /api/schedules|完整对象如 `{"time":"08:00","target_g":20,"enabled":false}`，返回 id|
 |PUT /api/schedules/{id}|同 POST，全量更新，返回 id|
 |DELETE /api/schedules/{id}|无正文，返回 id，保留审计|
-|POST /api/feed|request_id 为 1–80 位英数、下划线或短横线，保留 timer- 前缀。mode 必须为 SIMULATED、target_g 为 5–50 整克、expires_at 为带时区 ISO 时间，未来不超过 120 秒|
+|POST /api/feed|request_id 为 1–80 位英数、下划线或短横线，保留 timer- 前缀。mode 必须为 SIMULATED、target_g 为 5–20 整克、expires_at 为带时区 ISO 时间，未来不超过 120 秒|
 
 手动与定时共用 Store.feed 和 Simulator.decide，后者为 D 线适配边界。真实模式一律拒绝，--fault 表示模拟故障锁，LIVE 只读故障状态与沙盒独立。REQUESTED 是客户端发送中。代理以 SQLite 事务记录 ACCEPTED_SIMULATED、REJECTED、EXPIRED 或 FAILED、reason、request_id、source（MANUAL/SCHEDULE）、mode、target_g、created_at、expires_at、session_id、schedule_id、scheduled_at、delay_s。相同 ID 返回首次记录，即使参数变化。超时先查询原 ID。格式不完整的 HTTP 请求不进入审计。
 
@@ -22,3 +22,7 @@ Asia/Shanghai 使用现代固定 UTC+8。每 0.5 秒扫描当日计划，按 ID�
 LIVE 固定 GET https://iot-api.heclouds.com/thingmodel/query-device-property，product_id、device_name 为查询参数，Authorization 仅在代理使用。code=0 且含可用数据时才返回监测结果。reported_at、field_stale、reported_flags 分别给出每项上报时间、是否过期与有效位。有效位和对应值要求同毫秒，不同通道可异时。timestamp 为最新识别属性上报时间，任一识别项超过 30 秒时 stale=true。connection 保持 UNKNOWN；10421 报错时返回 502、OFFLINE 和 error_code。详见 ONENET_LIVE_TEST.md。
 
 可选 --d01-weights 与 --d01-host 路径及新增 data_source、weights、d01 字段见 D01_INTEGRATION.md。启用主机时请求超过 20 g 被拒绝。默认 API 路由与 C01 相同。
+
+### C03-L 课程限制
+
+/health 与 /api/status 的 capabilities 提供 min_target_g=5、max_target_g=20、default_target_g=20、step_g=1。/health 的 d01_host 表示是否配置主机模拟。所有模式只接受 5–20 的 JSON 整数。超范围手动请求返回 REJECTED，计划新增或修改返回 HTTP 400。历史回执按 request_id 保持幂等。旧计划越界时保留数据库原值，列表返回 stored_enabled 原始开关、enabled=false、next=null、blocked_reason 说明。须显式修正并启用才可调度。

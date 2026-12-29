@@ -20,6 +20,6 @@
 |connection、timestamp|无直接属性|枚举、ISO 时间|属性时间不证明连接，日志只有启动毫秒|UNKNOWN、null，需 A 心跳和统一时钟|
 |source、schema_version、session_id、valid、units、stale|无|字符串、整数、字符串、对象、对象、bool|代理元数据|非设备物模型，无需新增|
 |actuator_available、manual_allowed|无|bool|本地固定 false|不开放真实操作|
-|request_id、target_g|feed_once 输入同名|字符串、double g|本地仅模拟，5–50 整克|未来需 D 映射持久递增数字 ID、created_utc 及最终回执，本地 ID 禁止直接下发|
+|request_id、target_g|feed_once 输入同名|字符串、double g|本地仅模拟，5–20 整克|未来需 D 映射持久递增数字 ID、created_utc 及最终回执，本地 ID 禁止直接下发|
 
 C02-L 新增的 reported_at、reported_flags、field_stale、data_source、weights、d01 均属代理扩展，不是物模型标识。D01 H/B 分别映射 hopper_weight_g、bowl_weight_g；稳定性与标定状态独立保留。D01 模拟结果绝不写入 last_actual_g。见 D01_INTEGRATION.md。

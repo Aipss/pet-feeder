@@ -13,7 +13,8 @@ class Host:
             raise ValueError('D01 host fixture not installed')
 
     def run(self, event, number):
-        if event.get('mode')!='SIMULATED':
+        from .store import grams
+        if event.get('mode')!='SIMULATED' or not grams(event.get('target_g')):
             raise ValueError
         proc=subprocess.run([sys.executable,'-IB',str(Path(__file__).resolve()),'worker'],
             cwd=self.root,env={k:v for k,v in os.environ.items() if k in ("PATH","SystemRoot","LANG")},timeout=4,input=json.dumps([event,number,self.scenario]),

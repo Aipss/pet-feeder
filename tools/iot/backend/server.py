@@ -2,7 +2,7 @@ import argparse, json, threading, re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from . import data
-from .store import Store, now, timedelta
+from .store import Store, now, timedelta, CAPABILITIES, TARGET_ERROR
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):
@@ -18,7 +18,8 @@ class Handler(BaseHTTPRequestHandler):
         op=self.command
         if op=='GET':
             if path=='/health':
-                return dict(source=mode,ok=True,simulation_only=True,session_id=s.session)
+                return dict(source=mode,ok=True,simulation_only=True,session_id=s.session,
+                            capabilities=CAPABILITIES, d01_host=s.host is not None)
             if path=='/api/status':
                 try:
                     return data.status(mode,s)
@@ -69,7 +70,7 @@ class Handler(BaseHTTPRequestHandler):
         except KeyError:
             obj=self.error(404,'未找到记录或接口')
         except (ValueError,TypeError,OverflowError):
-            obj=self.error(400,'请检查时间、请求标识和克数')
+            obj=self.error(400,'请检查时间、请求标识和参数。'+TARGET_ERROR)
         except Exception:
             obj=self.error(500,'本地处理失败')
         body=json.dumps(obj,ensure_ascii=True).encode()

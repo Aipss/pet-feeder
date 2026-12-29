@@ -2,7 +2,7 @@ import json, math, time
 from pathlib import Path
 from datetime import datetime
 from .cloud import query, CloudError
-from .store import CN, now
+from .store import CN, now, CAPABILITIES
 
 ROWS = json.loads((Path(__file__).resolve().parents[1]/'fixtures/s14r.json').read_text())
 WEIGHTS = json.loads((Path(__file__).resolve().parents[1]/'fixtures/weights.json').read_text())
@@ -60,7 +60,7 @@ def live(rows,t):
 
 def status(mode,store):
     t=now()
-    out=dict(source=mode,schema_version=1,session_id=store.session,connection='UNKNOWN',
+    out=dict(source=mode,schema_version=1,capabilities=CAPABILITIES.copy(),session_id=store.session,connection='UNKNOWN',
              timestamp=None,stale=True,units=dict(weight='g',temperature='°C',humidity='%RH'),
              fault_active=None,pet_present=None,eating='UNKNOWN',last_feed_at=None,
              last_actual_g=None,photo=None,actuator_available=False,manual_allowed=False,
