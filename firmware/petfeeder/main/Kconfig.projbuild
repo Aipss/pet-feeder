@@ -1,0 +1,4 @@
+config INT01B
+    bool "INT01-B integrated read-only instrumentation"
+    depends on PETFEEDER_SENSE_IOT
+    default n

@@ -7,6 +7,7 @@
 #include "freertos/task.h"
 #include <atomic>
 namespace petfeeder::sense {
+inline uint32_t boot_id{};
 inline std::atomic<unsigned> failures{0}, last_size{0}, last_caps{0};
 inline void failed(size_t bytes, uint32_t caps, const char *) {
     // Never allocate or log in the allocator failure path.

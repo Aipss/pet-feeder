@@ -1,2 +1,15 @@
-idf_component_register(SRCS "vision_task.cpp" INCLUDE_DIRS "."
-    PRIV_REQUIRES board camera vision_core system_state cat_detect dog_detect esp_timer debug_transport)
+set(sources vision_task.cpp)
+set(public_dirs ".")
+set(public_deps "")
+if(CONFIG_INT01B AND CONFIG_PETFEEDER_SENSE_IOT_FULL)
+    set(vis04 "${PROJECT_DIR}/../../tools/vis03")
+    list(APPEND sources "${vis04}/device.cpp")
+    list(APPEND public_dirs "${vis04}")
+    list(APPEND public_deps behavior_core)
+endif()
+idf_component_register(SRCS ${sources} INCLUDE_DIRS ${public_dirs}
+    REQUIRES ${public_deps}
+    PRIV_REQUIRES board camera vision_core system_state cat_detect dog_detect esp_timer debug_transport esp_hw_support)
+if(CONFIG_INT01B AND CONFIG_PETFEEDER_SENSE_IOT_FULL)
+    target_compile_definitions(${COMPONENT_LIB} PUBLIC VIS04_STANDALONE=1)
+endif()

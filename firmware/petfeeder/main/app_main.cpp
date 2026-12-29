@@ -9,6 +9,12 @@
 #include "esp_log.h"
 #include "sdkconfig.h"
 #include "vision_task.hpp"
+#if CONFIG_INT01B
+#include "esp_random.h"
+#ifdef VIS04_STANDALONE
+#include "device.hpp"
+#endif
+#endif
 
 #if CONFIG_PETFEEDER_ONENET
 #include "onenet.hpp"
@@ -122,6 +128,12 @@ extern "C" void app_main()
     safe.pull_down_en = GPIO_PULLDOWN_ENABLE;
     ESP_ERROR_CHECK(gpio_config(&safe));
     ESP_ERROR_CHECK(heap_caps_register_failed_alloc_callback(petfeeder::sense::failed));
+#if CONFIG_INT01B
+    petfeeder::sense::boot_id = esp_random() | 1U;
+#ifdef VIS04_STANDALONE
+    petfeeder::vis03::start(petfeeder::sense::boot_id);
+#endif
+#endif
     const auto reset = esp_reset_reason();
     ESP_LOGI("W2","BOOT reset=%d watchdog=%d", int(reset),
              reset == ESP_RST_INT_WDT || reset == ESP_RST_TASK_WDT || reset == ESP_RST_WDT);
