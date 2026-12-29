@@ -9,7 +9,9 @@ offline) test -z "$(find components -name '*.private.*' -print -quit)" ;;
 private) python3 -B ../../tools/integration/field_check.py ;;
 *) exit 2;;
 esac
-b="$PWD/build/int01b/$mode-$1"
+suffix=${3:-}
+[[ "$suffix" =~ ^(-[a-z0-9]+)?$ ]] || exit 2
+b="$PWD/build/int01b/$mode-$1$suffix"
 mkdir -p "$PWD/build/int01b"
 mkdir "$b"
 if [[ $mode == private ]]; then exec >"$b/private.log" 2>&1; fi

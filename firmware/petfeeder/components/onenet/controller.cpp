@@ -170,6 +170,9 @@ void Acks::reply(Report type, uint64_t id, int code, int64_t now)
             return;
         }
     }
+#if CONFIG_INT01B
+    if (type == Report::Property) trace_property(id, "UNMATCHED", code);
+#endif
 }
 
 void Acks::expire(int64_t now)

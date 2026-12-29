@@ -1,4 +1,7 @@
 #include "sense_diag.hpp"
+#if CONFIG_INT01B
+#include "property_audit.hpp"
+#endif
 #include <cmath>
 #include <sys/time.h>
 #include "onenet.hpp"
@@ -35,11 +38,15 @@ namespace petfeeder::onenet {
 #if CONFIG_PETFEEDER_SENSE_IOT
 #if CONFIG_INT01B
 using sense::boot_id;
+static PropertyAudit audit;
 #else
 static uint32_t boot_id;
 #endif
 void trace_property(uint64_t id, const char *stage, int code)
 {
+#if CONFIG_INT01B
+    audit.observe(id, stage, code);
+#endif
     if (!boot_id) boot_id = esp_random() | 1U;
     const auto utc = system_state::read_time();
     ESP_LOGI("W2","MSG sid=%08lx id=%llu ms=%lld utc=%lld stage=%s code=%d retry=0",
@@ -380,6 +387,9 @@ struct Reports {
 
     void telemetry(const Snapshot &s, CloudState &state, Acks &acks, int64_t now)
     {
+#if CONFIG_INT01B
+        const auto planned=audit.poll(now,CONFIG_PETFEEDER_ONENET_REPORT_MS);
+#endif
         if (!state.subscribed || session.revoked.load()) return;
 #if CONFIG_PETFEEDER_SENSE_IOT
         // enqueue copies before return. Share one buffer for event/property on this task.
@@ -407,6 +417,9 @@ struct Reports {
             else fault = 0;
         }
         if (now < next_property && current == fingerprint) return;
+#if CONFIG_INT01B
+        const bool periodic=next_property!=0 && now>=next_property && planned>=0;
+#endif
         fingerprint = current;
         next_property = now + (s.feeding.active ? CONFIG_PETFEEDER_ONENET_ACTIVE_MS :
                                                    CONFIG_PETFEEDER_ONENET_REPORT_MS);
@@ -429,6 +442,12 @@ struct Reports {
         const auto packet = encoded ? session.send(Topic::Property, payload) : -1;
         const bool submitted = acks.submitted(Report::Property, id, packet, now);
 #if CONFIG_PETFEEDER_SENSE_IOT
+#if CONFIG_INT01B
+        audit.attempt(id,periodic,submitted,next_property);
+        ESP_LOGI("W2","PLAN sid=%08lx id=%llu reason=%s due=%lld now=%lld next=%lld",
+            (unsigned long)boot_id,(unsigned long long)id,periodic?"PERIODIC":"EVENT",
+            (long long)(periodic?planned:now),(long long)now,(long long)next_property);
+#endif
         trace_property(id, submitted ? "SUBMIT" : "FAILED", packet);
         ESP_LOGI("W2","STAMP sid=%08lx id=%llu hu=%lld bu=%lld utc=%lld encoded=%d",
                  (unsigned long)boot_id, (unsigned long long)id, (long long)times.hopper,
@@ -524,6 +543,16 @@ void run()
 #endif
         reports.collect(snapshot, state, remote, now);
         reports.telemetry(snapshot, state, acks, now);
+#if CONFIG_INT01B
+        if (now>=audit.log_due) {
+            audit.log_due=now+2000;
+            const auto &p=audit.periodic, &e=audit.event;
+            ESP_LOGI("W2","STAT sid=%08lx ms=%lld due=%lld ps=%u pt=%u pc=%u es=%u et=%u ec=%u retry=0 fail=%u timeout=%u dup=%u late=%u other=%u disc=%u reset_due=%u",
+                (unsigned long)boot_id,(long long)now,(long long)audit.due,
+                p.scheduled,p.sent,p.confirmed,e.scheduled,e.sent,e.confirmed,audit.failed,
+                audit.timeout,audit.duplicate,audit.late,audit.unmatched,audit.disconnected,audit.preempted);
+        }
+#endif
         state.inbound_dropped += session.inbound_dropped.exchange(0);
         state.request_id = remote.id();
         state.request_state = remote.status();

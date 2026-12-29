@@ -29,7 +29,8 @@ long long ms() { return esp_timer_get_time()/1000; }
 // ESP-IDF log V1 sends one formatted record per call. Do not relay arbitrary
 // SDK output (identity, IP or SSID). Producers never wait for a console.
 int enqueue(const char *fmt, va_list args) {
-    if (!strstr(fmt,"MSG sid=") && !strstr(fmt,"STAMP sid=") && !strstr(fmt,"PAIR sid=")
+    if (!strstr(fmt,"PLAN sid=") && !strstr(fmt,"STAT sid=")
+        && !strstr(fmt,"MSG sid=") && !strstr(fmt,"STAMP sid=") && !strstr(fmt,"PAIR sid=")
         && !strstr(fmt,"NET reconnects=") && !strstr(fmt,"BOOT reset=")
         && !strstr(fmt,"MEM stage=") && !strstr(fmt,"inhibit readback high")) return 0;
     Line line{};

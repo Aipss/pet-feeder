@@ -201,3 +201,12 @@ target_compile_definitions(int01b_test PRIVATE CONFIG_PETFEEDER_SENSE_IOT=1 VIS0
 target_compile_options(int01b_test PRIVATE -UNDEBUG -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME native_int01b COMMAND int01b_test)
 set_tests_properties(native_int01b PROPERTIES TIMEOUT 15)
+
+add_executable(w2_audit_test w2_audit_test.cpp ../components/onenet/protocol.cpp
+    ../components/onenet/controller.cpp)
+target_include_directories(w2_audit_test PRIVATE ../components/onenet ../components/system_state)
+target_link_libraries(w2_audit_test PRIVATE vision_core onenet_cjson)
+target_compile_definitions(w2_audit_test PRIVATE CONFIG_PETFEEDER_SENSE_IOT=1 CONFIG_INT01B=1)
+target_compile_options(w2_audit_test PRIVATE -UNDEBUG -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME native_w2_audit COMMAND w2_audit_test)
+set_tests_properties(native_w2_audit PROPERTIES TIMEOUT 15)

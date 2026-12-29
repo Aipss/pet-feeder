@@ -20,16 +20,16 @@ cc=(xtensa-esp32s3-elf-g++ -std=gnu++17 -Os -fno-exceptions -fno-rtti -DESP_PLAT
     -Itools/integration -I"$c/vision_core" -I"$c/behavior_core" -I"$c/system_state"
     -fstack-usage -Wall -Wextra -Werror -c "$out/layout.cpp")
 for mode in vis03 standalone; do
-    flags=(-Itools/vis03)
+    flags=(-I"$out/v3/tools/vis03")
     if [[ $mode == standalone ]]; then
-        flags=(-I"$out/b/tools/vis03" -DVIS04_STANDALONE=1)
+        flags=(-Itools/vis03 -DVIS04_STANDALONE=1)
     fi
     echo "$mode"
     "${cc[@]}" "${flags[@]}" -o "$out/$mode.o"
     xtensa-esp32s3-elf-nm -S -C -t d "$out/$mode.o" | grep -E '(_bytes$| U | T )'
     cat "$out/$mode.su"
 done
-if "${cc[@]}" -Itools/vis03 -DVIS04_STANDALONE=1 -o "$out/wrong.o" 2>"$out/negative.txt"; then
+if "${cc[@]}" -I"$out/v3/tools/vis03" -DVIS04_STANDALONE=1 -o "$out/wrong.o" 2>"$out/negative.txt"; then
     echo 'Unexpected VIS03 standalone build' >&2
     exit 1
 fi
