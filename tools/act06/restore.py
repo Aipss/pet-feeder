@@ -81,6 +81,39 @@ def history(state):
     return entries
 
 
+# BOOT remains the ACT04 build artifact pin. Installed identity is independent.
+R3 = '15c58e07fe33f0fc478f3589fc2003ae07a7f6ee7e3f3507590498a54d62b43a'
+BOOT_SIZE = 22272
+R3_NAME = 'H05-B1-PWR-R3'
+
+
+def installed_boot(folder, files, boot, proof):
+    check(len(boot)==0x9000 and boot[2:4]==bytes([2, 0x4f]), 'W1 boot region')
+    active = boot[:BOOT_SIZE]
+    digest = sha(active)
+    check(digest in (BOOT, R3), 'unknown W1 bootloader')
+    kind = R3_NAME if digest == R3 else 'ACT04'
+    r1 = bool({'r3.boot', 'boot-proof.json'} & files.keys())
+    expected = dict(old=APP, sense=SENSE, nvs_unchanged_before_reset=True)
+    if r1:
+        check(files.get('r3.boot') == R3 and 'boot-proof.json' in files,
+              'incomplete W1-R1 boot evidence')
+        check((folder/'r3.boot').stat().st_size == BOOT_SIZE, 'wrong R3 length')
+        identity = dict(boot_source=kind, boot_sha256=digest,
+                        boot_length=BOOT_SIZE, partition_sha256=TABLE)
+        check(load(folder/'boot-proof.json') == identity, 'W1-R1 boot proof mismatch')
+        size = registry()['SENSE']['app_size']
+        expected.update(address=OFF, length=size, end_exclusive=OFF+size,
+                        readback_equal=True, boot=identity)
+    else:
+        check(kind == 'ACT04', 'R3 requires W1-R1 evidence')
+    reference = 'r3.boot' if kind == R3_NAME else 'act.boot'
+    check(active == (folder/reference).read_bytes(), 'W1 boot mismatch')
+    check(proof == expected and proof['nvs_unchanged_before_reset'] is True and
+          (not r1 or proof['readback_equal'] is True), 'W1 completion not proven')
+    return kind, r1
+
+
 def backup(folder):
     # W1 snapshot writes BACKUP.sha256 before install writes verified.json.
     files = checksums(folder, 'BACKUP.sha256')
@@ -95,8 +128,8 @@ def backup(folder):
     check((folder/'partition.bin').read_bytes()==(folder/'act.pt').read_bytes().ljust(4096,b'\xff'),
           'W1 layout mismatch')
     boot=(folder/'boot.bin').read_bytes()
-    check(len(boot)==0x9000 and boot.startswith((folder/'act.boot').read_bytes())
-          and boot[2:4]==b'\x02O', 'W1 boot mismatch')
+    proof=load(folder/'verified.json')
+    kind,r1=installed_boot(folder,files,boot,proof)
     factory = (folder/'factory.bin').read_bytes()
     check(len(factory)==LIMIT and factory.startswith((folder/'app.bin').read_bytes()), 'bad factory')
     check(APP in (folder/'recovery.txt').read_text(), 'missing recovery reference')
@@ -107,17 +140,21 @@ def backup(folder):
             base+'act04/partition_table/partition-table.bin':TABLE,
             base+'act04/bootloader/bootloader.bin':BOOT,
             **{'dist/windows_flash/'+k:v for k,v in RELEASES.items()}}
+    if r1:
+        wanted[base+'H05-B1-PWR-R3/bootloader/bootloader.bin']=R3
     check(listing==wanted, 'W1 workstation provenance')
     d=load(folder/'device.json')
     mac=d['mac']
     check(re.fullmatch('[0-9a-f]{12}',mac) and d==dict(mac=mac,chip='ESP32-S3',flash='16MB',
           port='COM17'), 'invalid W1 device')
-    proof=load(folder/'verified.json')
-    check(proof.get('old')==APP and proof.get('sense')==SENSE and
-          proof.get('nvs_unchanged_before_reset') is True, 'W1 completion not proven')
-    return dict(boot=files['boot.bin'], partition=files['partition.bin'], device=sha(mac.encode()),
+    return dict(boot_source=kind, boot=files['boot.bin'], partition=files['partition.bin'], device=sha(mac.encode()),
                 snapshot=sha((folder/'BACKUP.sha256').read_bytes()),
                 verification=sha((folder/'verified.json').read_bytes()))
+
+
+def check_transition(proof, source, target):
+    if proof['boot_source'] == R3_NAME:
+        check({source, target} <= {'ACT04', 'SENSE'}, 'unapproved R3 transition')
 
 
 def read_all(stub):
@@ -134,6 +171,7 @@ def transact(stub, write, images, source, target, app, w1, state, audit, confirm
     src,dst=plan(images,source,target)
     validate(dst,app)
     proof=backup(w1)
+    check_transition(proof, source, target)
     previous=history(state)
     check(sha(bytes(stub.read_mac()).hex().encode())==proof['device'], 'wrong chip')
     before=read_all(stub)
@@ -257,7 +295,9 @@ def main():
         check(args.action=='plan','explicit --backup required')
         print('NO BACKUP CHECKED | HOLD')
         return
-    backup(args.backup)
+    proof=backup(args.backup)
+    check_transition(proof, args.source, args.target)
+    print('Installed bootloader:', proof['boot_source'])
     print('W1 backup consistent. Board not checked.')
     if args.action=='plan':
         return
