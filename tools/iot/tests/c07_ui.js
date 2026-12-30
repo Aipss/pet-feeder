@@ -18,6 +18,7 @@ global.wx={request:r=>{
   ]}})
 },showToast(){}}
 require('../miniprogram/pages/plans')
+page.setData({mode:'LIVE_LOCKED'}) // confirmed by plans GET before a write
 page.write(null,'POST',{time:'12:30',target_g:10,enabled:true}).then(()=>{
   assert(page.data.syncText.includes('等待设备确认'))
   assert(page.data.rows[0].lastText.includes('设备已响应'))

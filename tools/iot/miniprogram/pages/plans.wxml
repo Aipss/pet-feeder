@@ -1,6 +1,6 @@
 <view class="wrap">
  <view class="kicker">PETFEEDER　/　上海时间 · {{profile}}</view><view class="title">每日计划</view>
- <view class="warn" wx:if="{{remote}}">服务器定时通知 · 执行器锁定，未出粮。{{syncText}}</view>
+ <view class="warn" wx:if="{{remote}}">{{mode==='LIVE_LOCKED'?'正式计划通知 · 执行器锁定，未出粮。':''}}{{syncText}}</view>
  <view class="warn" wx:else>仅生成模拟请求。关闭小程序后，请保持本地代理运行。</view>
  <view class="card">
   <view class="row">{{id?'编辑计划':'新增计划'}}<button class="small" bindtap="reset" wx:if="{{id}}">取消编辑</button></view>
@@ -10,7 +10,7 @@
    <view>重量（{{range}}）<input type="number" placeholder="{{range}} 整克" value="{{grams}}" data-key="grams" bindinput="input"/></view>
   </view>
   <view class="row">启用每日重复<switch color="#00745b" checked="{{enabled}}" data-key="enabled" bindchange="input"/></view>
-  <button bindtap="save" disabled="{{busy}}">{{id?'保存修改':'添加计划'}}</button>
+  <button bindtap="save" disabled="{{busy || (remote ? !mode : false)}}">{{id?'保存修改':'添加计划'}}</button>
  </view>
  <view class="warn" wx:if="{{error}}">{{error}}</view>
  <view class="sub" wx:elif="{{!rows.length}}">尚无计划，点击示例可填入时间与克数。</view>
@@ -20,6 +20,6 @@
   <view class="warn" wx:if="{{item.blocked}}">旧计划不兼容，已阻止触发。请编辑为 {{range}} 整克或删除。</view>
   <view>下次 · {{item.nextText}}</view><view class="sub">上次 · {{item.lastText}}</view>
   <view class="row"><button class="small" data-index="{{index}}" bindtap="edit">编辑</button>
-   <button class="small danger" disabled="{{busy}}" data-index="{{index}}" bindtap="remove">删除</button></view>
+   <button class="small danger" disabled="{{busy || (remote ? !mode : false)}}" data-index="{{index}}" bindtap="remove">删除</button></view>
  </view>
 </view>

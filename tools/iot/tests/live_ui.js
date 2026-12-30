@@ -2,7 +2,7 @@
 const assert=require('assert').strict
 const config=require('../miniprogram/services/config')
 assert.equal(config.profile,'ONENET_LIVE')
-assert.equal(config.base,'http://127.0.0.1:8767')
+assert.equal(config.base,'http://127.0.0.1:8768') // C07 default, legacy LIVE fixture below
 config.profile='ONENET_LIVE'
 config.base='http://127.0.0.1:8767'
 let page,req

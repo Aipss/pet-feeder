@@ -1,14 +1,15 @@
 const {profile,base}=require('./config')
 const remotePlans=profile==='ONENET_LIVE' && base==='http://127.0.0.1:8768'
 const interval = 5000
-function call(path, method='GET', data) {
+function call(path, method='GET', data, mode='LIVE_LOCKED') {
   return new Promise((resolve,reject)=>wx.request({
     url:base+'/api/'+path, method, data, timeout:8000,
-    header:Object.assign({'X-Pet':'1','content-type':'application/json'},remotePlans?{'X-C07':'LIVE_LOCKED'}:{}),
+    header:Object.assign({'X-Pet':'1','content-type':'application/json'},remotePlans?{'X-C07':mode}:{}),
     success(r){
       if(r.statusCode===200){
         if(path==='status'){
-          if(profile==='ONENET_LIVE' && r.data.source!=='LIVE')return reject('数据源不符，已停止显示')
+          const staging=remotePlans && r.data.source==='STAGING' && r.data.cloud_dispatch===false
+          if(profile==='ONENET_LIVE' && r.data.source!=='LIVE' && !staging)return reject('数据源不符，已停止显示')
           try{setLimits(r.data.capabilities)}catch(error){return reject(error)}
         }
         resolve(r.data)

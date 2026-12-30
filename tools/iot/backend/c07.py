@@ -11,7 +11,7 @@ import uuid
 from http.client import HTTPSConnection
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
-from . import cloud, server
+from . import cloud, server, staging
 from .store import Store, now, grams, due, timedelta
 
 SERVICE = 'schedule_notice'
@@ -42,47 +42,67 @@ def inspect_model():
         print('MODEL_QUERY_PASS=PASS')
         props = data.get('properties')
         print('Properties',len(props) if isinstance(props,list) else 'UNKNOWN')
-        for entry in data['services']:
-            if not isinstance(entry,dict) or not re.fullmatch('[a-zA-Z0-9_-]{1,64}',str(entry.get('identifier') or '')):
-                raise SystemExit('Invalid service metadata')
-            mode = entry.get('callType')
-            print('Service',entry['identifier'],mode if mode in ('sync','async','s','a') else 'UNKNOWN')
-        found = [x for x in data['services'] if x.get('identifier') == SERVICE]
+        found = [x for x in data['services'] if isinstance(x, dict) and x.get('identifier') == SERVICE]
         if len(found) != 1:
             raise SystemExit('SCHEDULE_NOTICE_DEFINED=' + ('AMBIGUOUS' if found else 'NO'))
         print('SCHEDULE_NOTICE_DEFINED=YES')
         template = json.loads(Path(__file__).with_name('schedule_notice.json').read_text(encoding='utf8'))
-        # Official article 1409 uses s/a and spells the service key fuctionType.
-        # The exported model uses sync/async and functionType.
         service = found[0]
         mismatches = []
+        missing = object()
+
+        def mismatch(path, expected, actual):
+            mismatches.append(path)
+            absent = actual is missing
+            safe = '<missing>' if absent else '<redacted>'
+            if actual is None or isinstance(actual, bool):
+                safe = actual
+            elif isinstance(actual, (int, float, str)) and (
+                    str(actual) in ('', 's', 'a', 'sync', 'async', 'u', 'service', 'string',
+                                    'int32', 'int64', 'float', 'double', 'bool', 'date') or
+                    re.fullmatch(r'-?[0-9]{1,12}(?:[.][0-9]{1,8})?', str(actual))):
+                safe = actual
+            print('MODEL_DIFF', json.dumps(dict(path=path, expected=expected, actual=safe,
+                  actual_type='MISSING' if absent else type(actual).__name__, missing=absent),
+                  allow_nan=False))
+
         if service.get('callType') not in ('s', 'sync'):
-            mismatches.append('callType')
-        kinds = [service[k] for k in ('functionType','fuctionType') if k in service]
-        if not kinds or any(k != template['functionType'] for k in kinds):
-            mismatches.append('functionType')
-        if service.get('functionMode','service') != 'service':
-            mismatches.append('functionMode')
-        for side in ('input','output'):
-            rows = found[0].get(side)
-            if not isinstance(rows,list) or len(rows)!=len(template[side]):
-                mismatches.append(side+'.count')
+            mismatch('callType', 'sync', service.get('callType', missing))
+        kinds = [k for k in ('functionType','fuctionType') if k in service]
+        for key in kinds or ['functionType']:
+            if service.get(key) != template['functionType']:
+                mismatch(key, template['functionType'], service.get(key, missing))
+        if service.get('functionMode', 'service') != 'service':
+            mismatch('functionMode', 'service', service['functionMode'])
+        for side in ('input', 'output'):
+            rows = service.get(side, missing)
+            if not isinstance(rows, list):
+                mismatch(side, 'list', rows)
                 continue
+            if len(rows) != len(template[side]):
+                mismatch(side+'.count', len(template[side]), len(rows))
             for expected in template[side]:
-                name=expected['identifier']
-                matches=[r for r in rows if isinstance(r,dict) and r.get('identifier')==name]
-                field=side+'.'+name
-                if len(matches)!=1:
-                    mismatches.append(field)
+                name = expected['identifier']
+                matches = [r for r in rows if isinstance(r,dict) and r.get('identifier') == name]
+                field = side+'.'+name
+                if len(matches) != 1:
+                    mismatch(field, 1, len(matches) if matches else missing)
                     continue
-                actual=matches[0].get('dataType') or {}
-                want=expected['dataType']
-                if actual.get('type')!=want['type']:
-                    mismatches.append(field+'.type')
-                specs=actual.get('specs') or {}
+                actual = matches[0].get('dataType', missing)
+                want = expected['dataType']
+                if not isinstance(actual, dict):
+                    mismatch(field+'.dataType', 'object', actual)
+                    continue
+                if actual.get('type') != want['type']:
+                    mismatch(field+'.type', want['type'], actual.get('type',missing))
+                specs = actual.get('specs', missing)
+                if not isinstance(specs, dict):
+                    mismatch(field+'.specs', 'object', specs)
+                    continue
                 for k,v in want['specs'].items():
-                    if str(specs.get(k,''))!=str(v):
-                        mismatches.append(field+'.'+k)
+                    value = specs.get(k, missing)
+                    if value is missing or type(value) not in (str,int) or str(value) != str(v):
+                        mismatch(field+'.'+k, v, value)
         if mismatches:
             raise SystemExit('MODEL_CONTRACT_MATCH=FAIL '+', '.join(mismatches))
         print('MODEL_CONTRACT_MATCH=PASS')
@@ -135,6 +155,7 @@ class RemotePlans(Store):
     def __init__(self, path, binding, clock=now, call=invoke):
         if not path or str(path) == ':memory:':
             raise ValueError('Persistent C07 database required')
+        staging.reject_staging(path)
         super().__init__(path, clock=clock, window=30)
         self.call = call
         # A later SYNC must not overtake a DUE already carrying a snapshot.
@@ -281,18 +302,24 @@ class Handler(server.Handler):
         s = self.server.store
         if self.headers.get('Origin') not in (None,'https://servicewechat.com') or self.headers.get('Host') != '127.0.0.1:8768':
             return self.error(403, '仅允许本地隧道客户端')
+        local = isinstance(s, staging.StagingPlans)
+        mode = staging.MODE if local else MODE
+        if local and path == '/api/status' and self.command == 'GET':
+            return dict(source=mode, schedule_mode=mode, cloud_dispatch=False,
+                        connection='UNKNOWN', simulation_allowed=False, actuator_available=False,
+                        restriction='预部署 · 仅本地保存，尚未同步', capabilities=server.CAPABILITIES)
         if path == '/api/feed':
             return self.error(403, 'C07 仅接收计划通知，手动模拟请切换独立演示')
         if path == '/api/c07/plans' and self.command == 'GET':
             with s.lock:
-                return dict(mode=MODE, snapshot=s.snapshot(), rows=s.plans())
+                return dict(mode=mode, cloud_dispatch=not local, snapshot=s.snapshot(), rows=s.plans())
         if self.command != 'GET':
-            if self.headers.get('X-C07') != MODE or not path.startswith('/api/c07/schedules'):
+            if self.headers.get('X-C07') != mode or not path.startswith('/api/c07/schedules'):
                 return self.error(403, '需要 C07 计划客户端')
             self.path = path.replace('/api/c07/', '/api/', 1)
         obj = super().route()
         if path == '/health':
-            obj.update(simulation_only=False, schedule_mode=MODE, actuator_available=False)
+            obj.update(simulation_only=False, schedule_mode=mode, cloud_dispatch=not local, actuator_available=False)
         if path == '/api/status' and self.code == 200:
             obj.update(simulation_allowed=False,restriction='真实计划通知，执行器锁定')
         return obj
@@ -311,14 +338,31 @@ def worker(stop, signal, action, delay):
             stop.wait(1)
 
 
+def serve_staging(path):
+    os.umask(0o077)
+    with server.ThreadingHTTPServer(('127.0.0.1',8768),Handler) as http:
+        http.mode = staging.MODE
+        http.store = staging.StagingPlans(path)
+        print('C07 STAGING 127.0.0.1:8768 cloud_dispatch=false',flush=True)
+        try:
+            http.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--db')
     p.add_argument('--prompt', action='store_true')
     checks=p.add_mutually_exclusive_group()
+    checks.add_argument('--staging', action='store_true', help='Local plan CRUD only, dedicated database')
     checks.add_argument('--model',action='store_true')
-    checks.add_argument('--probe', action='store_true',help='Send a read-only PROBE only')
+    checks.add_argument('--probe', action='store_true',help='Send one real cloud PROBE (requires approval)')
     args = p.parse_args()
+    if args.staging:
+        if args.prompt or not args.db:
+            p.error('--staging requires --db and does not accept credentials')
+        return serve_staging(args.db)
     if args.prompt:
         cloud.prompt()
     try:

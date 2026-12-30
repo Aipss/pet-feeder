@@ -39,7 +39,7 @@ function display(s){
     return w.synchronized&&w[key]&&w[key].valid&&Number.isFinite(n)?n.toFixed(2):'—'
   }
   return Object.assign({},s,{
-    vis,reports,d01,properties,live,sourceLabel:vis?'VIS02 合成场景 · REPLAY':d01?'D01 历史称重回放 · REPLAY':({REPLAY:'历史回放 · REPLAY',MOCK:'模拟数据 · MOCK',LIVE:'OneNET 云端 · LIVE'})[s.source]||s.source,
+    vis,reports,d01,properties,live,sourceLabel:s.source==='STAGING'?'预部署 · 尚未同步':vis?'VIS02 合成场景 · REPLAY':d01?'D01 历史称重回放 · REPLAY':({REPLAY:'历史回放 · REPLAY',MOCK:'模拟数据 · MOCK',LIVE:'OneNET 云端 · LIVE'})[s.source]||s.source,
     hopperState:d01?channel(w,'hopper'):'',
     bowlState:d01?channel(w,'bowl'):'',
     when:d01?'配对 #'+s.frame+' · 启动后 '+(s.boot_ms/1000).toFixed(3)+' 秒':s.source==='REPLAY'?'启动后 '+s.boot_ms/1000+' 秒 · 帧 '+s.frame:api.stamp(s.timestamp),
