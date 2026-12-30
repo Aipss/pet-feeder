@@ -1,0 +1,309 @@
+"""Opt-in schedule notices only. No feeding service or actuator interface."""
+import argparse
+import hashlib
+import json
+import os
+from datetime import datetime
+import threading
+import time
+import uuid
+from http.client import HTTPSConnection
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from . import cloud, server
+from .store import Store, now, grams, due, timedelta
+
+SERVICE = 'schedule_notice'
+MODE = 'LIVE_LOCKED'
+
+
+def inspect_model():
+    query, auth = cloud.config()
+    conn = HTTPSConnection('iot-api.heclouds.com', timeout=7)
+    try:
+        conn.request('GET', '/thingmodel/query-thing-model?' + query.split('&')[0],
+                     headers={'Authorization': auth})
+        response = conn.getresponse()
+        if response.status != 200:
+            raise SystemExit('Model HTTP ' + str(response.status))
+        obj = json.loads(response.read(1024 * 1024))
+        if obj.get('code') != 0:
+            raise SystemExit('Model API code ' + str(obj.get('code'))[:12])
+        data = obj['data']
+        if not isinstance(data.get('services'), list):
+            raise SystemExit('Unrecognized model format; check console')
+        print('Properties', len(data.get('properties', [])))
+        for entry in data['services']:
+            print('Service', str(entry.get('identifier',''))[:60], str(entry.get('callType',''))[:10])
+        found = [x for x in data['services'] if x.get('identifier') == SERVICE]
+        if len(found) != 1:
+            raise SystemExit('schedule_notice not uniquely defined')
+        template = json.loads(Path(__file__).with_name('schedule_notice.json').read_text(encoding='utf8'))
+        def fields(model, side):
+            return sorted((x['identifier'],x['dataType']['type']) for x in model[side])
+        for side in ('input','output'):
+            if fields(found[0],side) != fields(template,side):
+                raise SystemExit('Model field mismatch: '+side)
+        if found[0].get('callType') != 'sync':
+            raise SystemExit('Expected sync service')
+        print('MODEL_FIELDS_OK (check ranges and permissions separately)')
+    except Exception as e:
+        raise SystemExit('Model check failed: '+type(e).__name__) from None
+    finally:
+        conn.close()
+
+
+def invoke(params):
+    query, auth = cloud.config()
+    payload = {k: v[0] for k, v in parse_qs(query).items()}
+    payload.update(identifier=SERVICE, params=params)
+    conn = HTTPSConnection('iot-api.heclouds.com', timeout=7)
+    try:
+        conn.request('POST', '/thingmodel/call-service', json.dumps(payload).encode(),
+                     {'Authorization': auth, 'Content-Type': 'application/json'})
+        response = conn.getresponse()
+        if response.status != 200:
+            raise cloud.CloudError('HTTP_' + str(response.status))
+        return json.loads(response.read(16384))
+    finally:
+        conn.close()
+
+
+def checked(call, params):
+    try:
+        reply = call(params)
+        code = reply['code']
+        if type(code) is not int:
+            return 'BAD_REPLY'
+        if code:
+            return 'CLOUD_' + str(code)
+        data = reply['data']
+        expected = {'SYNC':'SYNCED','DUE':'ACTUATOR_LOCKED','PROBE':'PROBE_LOCKED'}[params['kind']]
+        if (data['ack_id'] == params['notice_id'] and data['result'] == expected
+                and type(data['ack_rev']) is int and data['ack_rev'] == params['rev']
+                and type(data['ack_next']) is int and data['ack_next'] == params['next_utc']):
+            return expected
+        return 'UNVERIFIED'
+    except cloud.CloudError as exc:
+        return str(exc)
+    except (ValueError, TypeError, KeyError):
+        return 'BAD_REPLY'
+    except Exception:
+        return 'NO_REPLY'
+
+
+class RemotePlans(Store):
+    def __init__(self, path, binding, clock=now, call=invoke):
+        if not path or str(path) == ':memory:':
+            raise ValueError('Persistent C07 database required')
+        super().__init__(path, clock=clock, window=30)
+        self.call = call
+        self.changed = threading.Event()
+        self.dispatch = threading.Event()
+        with self.db:
+            self.db.execute('''CREATE TABLE IF NOT EXISTS snapshot(
+                k INTEGER PRIMARY KEY CHECK(k=1), binding TEXT, rev INTEGER,
+                next_utc INTEGER, label TEXT, checked_at TEXT)''')
+            row = self.db.execute('SELECT binding FROM snapshot').fetchone()
+            if row is None:
+                if any(self.db.execute('SELECT 1 FROM '+table+' LIMIT 1').fetchone()
+                       for table in ('plans', 'audit')):
+                    raise ValueError('Do not import simulation databases')
+                self.db.execute('INSERT INTO snapshot VALUES(1,?,0,-1,?,NULL)', (binding,'PENDING'))
+            elif row[0] != binding:
+                raise ValueError('Database belongs to another device')
+            self.db.execute("UPDATE snapshot SET label='PENDING'")
+            for op in ('INSERT','UPDATE','DELETE'):
+                self.db.execute(f'''CREATE TRIGGER IF NOT EXISTS changed_{op}
+                    AFTER {op} ON plans BEGIN
+                    UPDATE snapshot SET rev=rev+1,label='PENDING',checked_at=NULL;
+                    END''')
+            # Ambiguous sends survive crashes. Do not send them a second time.
+            for rid, raw in self.db.execute("SELECT id,data FROM audit WHERE data LIKE '%SENDING%'").fetchall():
+                item = json.loads(raw)
+                if item['status'] == 'SENDING':
+                    self._save(item, 'NO_REPLY', '进程中断，设备响应未知')
+        self.tick()
+        self.changed.set()
+        self.dispatch.set()
+
+    def _refresh(self):
+        t = self.clock()
+        candidates = []
+        for r in self.db.execute('SELECT * FROM plans WHERE enabled=1'):
+            if grams(r['target_g']):
+                at = due(t.date(), r['time'])
+                candidates.append(at if at > t else at + timedelta(days=1))
+        target = int(min(candidates).timestamp()) if candidates else 0
+        with self.db:
+            updated = self.db.execute("""UPDATE snapshot SET next_utc=?,rev=rev+1,
+                label='PENDING',checked_at=NULL WHERE next_utc<>?""", (target,target))
+        if updated.rowcount:
+            self.changed.set()
+
+    def snapshot(self):
+        with self.lock:
+            return dict(self.db.execute('SELECT rev,next_utc,label,checked_at FROM snapshot').fetchone())
+
+    def change(self, *args, **kw):
+        with self.lock:
+            result = super().change(*args, **kw)
+            self._refresh()
+            self.changed.set()
+            return result
+
+    def tick(self):
+        with self.lock:
+            self._refresh()
+            super().tick()
+
+    def feed(self, p, plan=None, scheduled=None):
+        # Entry only from Store.tick; all public manual POSTs are refused.
+        if plan is None or scheduled is None or not grams(p['target_g']):
+            raise ValueError
+        t = self.clock()
+        item = dict(request_id=p['request_id'], notice_id=uuid.uuid4().hex,
+                    mode=MODE, source='SCHEDULE', schedule_id=plan,
+                    created_at=t.isoformat(), scheduled_at=scheduled.isoformat(),
+                    target_g=p['target_g'], expires_at=p['expires_at'],
+                    status='PENDING', reason='等待发送，未确认送达')
+        with self.lock, self.db:
+            self.db.execute('INSERT OR IGNORE INTO audit VALUES(?,?,?)',
+                            (item['request_id'], plan, json.dumps(item)))
+        self.dispatch.set()
+
+    def _save(self, item, status, reason):
+        item.update(status=status, reason=reason, updated_at=self.clock().isoformat())
+        self.db.execute('UPDATE audit SET data=? WHERE id=?',(json.dumps(item),item['request_id']))
+
+    def sync(self):
+        with self.lock:
+            self._refresh()
+            snap = self.snapshot()
+        t = int(self.clock().timestamp())
+        params = dict(kind='SYNC', notice_id=uuid.uuid4().hex, rev=snap['rev'],
+                      next_utc=snap['next_utc'], due_utc=0, target_g=0, expires_utc=t+30)
+        result = checked(self.call, params)
+        with self.lock, self.db:
+            self.db.execute('UPDATE snapshot SET label=?,checked_at=? WHERE rev=?',
+                            (result,self.clock().isoformat(),snap['rev']))
+        return result
+
+    def send_one(self):
+        with self.lock, self.db:
+            row = self.db.execute("""SELECT data FROM audit WHERE data LIKE '%"PENDING"%'
+                                   ORDER BY rowid LIMIT 1""").fetchone()
+            if not row:
+                return False
+            item = json.loads(row[0])
+            t = self.clock()
+            deadline = datetime.fromisoformat(item['expires_at'])
+            at = datetime.fromisoformat(item['scheduled_at'])
+            r = self.db.execute('SELECT * FROM plans WHERE id=?',(item['schedule_id'],)).fetchone()
+            if not r or not r['enabled'] or datetime.fromisoformat(r['updated']) > at or (
+                    r['time'] != at.strftime('%H:%M') or r['target_g'] != item['target_g']):
+                self._save(item,'CANCELLED','计划已变更，未发送')
+                return True
+            if not at <= t < deadline:
+                self._save(item,'EXPIRED','已过期，未补发')
+                return True
+            snap = self.snapshot()
+            params = dict(kind='DUE', notice_id=item['notice_id'], rev=snap['rev'],
+                          next_utc=snap['next_utc'], due_utc=int(at.timestamp()),
+                          target_g=item['target_g'], expires_utc=int(deadline.timestamp()))
+            item['sent_at'] = t.isoformat()
+            item['rev'] = snap['rev']
+            self._save(item,'SENDING','正在请求，未确认送达')
+        result = checked(self.call,params)
+        with self.lock, self.db:
+            if result == 'ACTUATOR_LOCKED':
+                self._save(item,'DEVICE_LOCKED','请求已送达，设备已响应。执行器锁定，未出粮')
+            else:
+                self._save(item,'NO_REPLY','未取得匹配的设备回执 · '+result)
+        return True
+
+
+class Handler(server.Handler):
+    def route(self):
+        path = urlsplit(self.path).path
+        s = self.server.store
+        if self.headers.get('Origin') not in (None,'https://servicewechat.com') or self.headers.get('Host') != '127.0.0.1:8768':
+            return self.error(403, '仅允许本地隧道客户端')
+        if path == '/api/feed':
+            return self.error(403, 'C07 仅接收计划通知，手动模拟请切换独立演示')
+        if path == '/api/c07/plans' and self.command == 'GET':
+            with s.lock:
+                return dict(mode=MODE, snapshot=s.snapshot(), rows=s.plans())
+        if self.command != 'GET':
+            if self.headers.get('X-C07') != MODE or not path.startswith('/api/c07/schedules'):
+                return self.error(403, '需要 C07 计划客户端')
+            self.path = path.replace('/api/c07/', '/api/', 1)
+        obj = super().route()
+        if path == '/health':
+            obj.update(simulation_only=False, schedule_mode=MODE, actuator_available=False)
+        if path == '/api/status' and self.code == 200:
+            obj.update(simulation_allowed=False,restriction='真实计划通知，执行器锁定')
+        return obj
+
+
+def worker(stop, signal, action, delay):
+    while not stop.is_set():
+        signal.wait(delay)
+        if stop.is_set():
+            break
+        signal.clear()
+        try:
+            action()
+        except Exception:
+            print('C07 worker error; inspect local storage',flush=True)
+            stop.wait(1)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--db')
+    p.add_argument('--prompt', action='store_true')
+    checks=p.add_mutually_exclusive_group()
+    checks.add_argument('--model',action='store_true')
+    checks.add_argument('--probe', action='store_true',help='Send a read-only PROBE only')
+    args = p.parse_args()
+    if args.prompt:
+        cloud.prompt()
+    query,_ = cloud.config()
+    if args.model:
+        return inspect_model()
+    if args.probe:
+        result = checked(invoke, dict(kind='PROBE',notice_id=uuid.uuid4().hex,rev=0,
+            next_utc=0,due_utc=0,target_g=0,expires_utc=int(time.time())+30))
+        print('C07 PROBE',result)
+        raise SystemExit(0 if result=='PROBE_LOCKED' else 1)
+    if not args.db:
+        p.error('Use --db with a dedicated SQLite path')
+    os.umask(0o077)
+    with server.ThreadingHTTPServer(('127.0.0.1',8768),Handler) as http:
+        s = RemotePlans(Path(args.db),hashlib.sha256(query.encode()).hexdigest())
+        http.mode, http.store = 'LIVE',s
+        stop = threading.Event()
+        def drain():
+            while not stop.is_set() and s.send_one():
+                pass
+        jobs = [(server.schedule,(stop,s)), (worker,(stop,s.dispatch,drain,1)),
+                (worker,(stop,s.changed,s.sync,30))]
+        threads = [threading.Thread(target=f,args=a,daemon=True) for f,a in jobs]
+        for th in threads:
+            th.start()
+        print('C07 LIVE_LOCKED 127.0.0.1:8768',flush=True)
+        try:
+            http.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            stop.set()
+            s.changed.set()
+            s.dispatch.set()
+            for th in threads:
+                th.join(9)
+
+
+if __name__ == '__main__':
+    main()

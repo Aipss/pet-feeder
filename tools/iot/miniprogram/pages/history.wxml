@@ -12,9 +12,9 @@
   <view class="card">抓拍相册<view wx:if="{{!photos.length}}" class="sub">暂无可用的历史抓拍</view>
    <image wx:for="{{photos}}" wx:key="*this" src="{{item}}" mode="widthFix"/>
   </view>
-  <view wx:if="{{!rows.length}}" class="sub">近七日暂无模拟请求</view>
+  <view wx:if="{{!rows.length}}" class="sub">近七日暂无请求</view>
   <view class="card" wx:for="{{rows}}" wx:key="request_id">
-   <view class="row">模拟 · {{item.origin}} · {{item.target_g}} g<text class="tag">{{item.label}}</text></view>
+   <view class="row">{{item.mode==='LIVE_LOCKED'?'设备通知':'模拟'}} · {{item.origin}} · {{item.target_g}} g<text class="tag">{{item.label}}</text></view>
    <view class="sub" wx:for="{{item.details}}" wx:for-item="line" wx:key="*this">{{line}}</view>
    <view class="sub">{{item.when}} · {{item.reason}}</view>
   </view>

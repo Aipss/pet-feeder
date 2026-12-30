@@ -1,9 +1,10 @@
 const {profile,base}=require('./config')
+const remotePlans=profile==='ONENET_LIVE' && base==='http://127.0.0.1:8768'
 const interval = 5000
 function call(path, method='GET', data) {
   return new Promise((resolve,reject)=>wx.request({
     url:base+'/api/'+path, method, data, timeout:8000,
-    header:{'X-Pet':'1','content-type':'application/json'},
+    header:Object.assign({'X-Pet':'1','content-type':'application/json'},remotePlans?{'X-C07':'LIVE_LOCKED'}:{}),
     success(r){
       if(r.statusCode===200){
         if(path==='status'){
@@ -26,6 +27,11 @@ function call(path, method='GET', data) {
 function stamp(v){return v?v.slice(0,19).replace('T',' '):'未知'}
 const labels={REQUESTED:'发送中',ACCEPTED_SIMULATED:'模拟受理',REJECTED:'已拒绝',EXPIRED:'已过期',FAILED:'失败'}
 function event(e){
+  if(e.mode==='LIVE_LOCKED'){
+    const label=({PENDING:'待发送',SENDING:'发送中，送达未确认',DEVICE_LOCKED:'请求已送达，设备已响应 · 执行器锁定，未出粮',
+      NO_REPLY:'未取得设备回执',EXPIRED:'过期未发',CANCELLED:'已取消'})[e.status]||'设备状态未知'
+    return Object.assign({},e,{when:stamp(e.created_at),label,origin:'定时通知',details:[]})
+  }
   const d=e.d01
   const result=d&&d.result
   const request=labels[e.status]||e.status
@@ -76,4 +82,4 @@ function syncForm(page){
     page.setData(f)
   })
 }
-module.exports={grams,call,interval,stamp,event,form,syncForm,profile}
+module.exports={remotePlans,grams,call,interval,stamp,event,form,syncForm,profile}

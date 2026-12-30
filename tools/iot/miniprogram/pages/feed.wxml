@@ -1,7 +1,8 @@
 <view class="wrap">
  <view class="kicker">PETFEEDER　/　模拟控制 · {{profile}}</view><view class="title">立即喂食</view>
- <view class="warn">模拟请求，未驱动真实舵机。实机锁定，受理不代表出粮。</view>
- <view class="card">目标重量（{{range}}，步长 {{step}} g）
+ <view class="warn" wx:if="{{remote}}">远程演示仅支持每日计划。手动模拟请切换模拟服务。</view>
+ <view class="warn" wx:else>模拟请求，未驱动真实舵机。实机锁定，受理不代表出粮。</view>
+ <view class="card" wx:if="{{!remote}}">目标重量（{{range}}，步长 {{step}} g）
   <input type="number" placeholder="{{range}} 整克" value="{{grams}}" bindinput="input" disabled="{{busy}}"/>
   <button bindtap="submit" disabled="{{busy}}" loading="{{busy}}">立即喂食 · 模拟</button>
   <view class="result">{{msg}}</view>

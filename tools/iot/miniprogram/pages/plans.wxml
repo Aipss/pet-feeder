@@ -1,6 +1,7 @@
 <view class="wrap">
  <view class="kicker">PETFEEDER　/　上海时间 · {{profile}}</view><view class="title">每日计划</view>
- <view class="warn">仅生成模拟请求。关闭小程序后，请保持本地代理运行。</view>
+ <view class="warn" wx:if="{{remote}}">服务器定时通知 · 执行器锁定，未出粮。{{syncText}}</view>
+ <view class="warn" wx:else>仅生成模拟请求。关闭小程序后，请保持本地代理运行。</view>
  <view class="card">
   <view class="row">{{id?'编辑计划':'新增计划'}}<button class="small" bindtap="reset" wx:if="{{id}}">取消编辑</button></view>
   <view class="row" wx:if="{{!id}}">示例<button class="small" data-time="08:00" bindtap="sample">08:00</button><button class="small" data-time="19:00" bindtap="sample">19:00</button></view>

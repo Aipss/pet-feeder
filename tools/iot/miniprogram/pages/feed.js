@@ -1,6 +1,6 @@
 const api=require('../services/api')
 Page({
-  data:Object.assign(api.form(),{busy:false,id:'',msg:'',rows:[],error:'',receipt:null}),
+  data:Object.assign(api.form(),{remote:api.remotePlans,busy:false,id:'',msg:'',rows:[],error:'',receipt:null}),
   onShow(){return api.syncForm(this).then(()=>this.load()).catch(error=>this.setData({error,rows:[]}))},
   load(){return api.call('events').then(rows=>this.setData({rows:rows.slice(0,10).map(api.event),error:''})).catch(error=>this.setData({error}))},
   input(e){this.edited=true;this.setData({receipt:null,grams:e.detail.value,id:'',msg:''})},

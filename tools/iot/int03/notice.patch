@@ -1,0 +1,160 @@
+diff --git a/firmware/petfeeder/components/onenet/cloud_task.cpp b/firmware/petfeeder/components/onenet/cloud_task.cpp
+index e46440b..8f4f442 100644
+--- a/firmware/petfeeder/components/onenet/cloud_task.cpp
++++ b/firmware/petfeeder/components/onenet/cloud_task.cpp
+@@ -78,7 +78,9 @@ struct Notice {
+     int socket_error;
+ };
+ constexpr Topic subscriptions[] = {Topic::PropertyReply, Topic::EventReply,
+-#if !CONFIG_PETFEEDER_SENSE_IOT
++#if CONFIG_PETFEEDER_SENSE_IOT
++    Topic::Schedule
++#else
+     Topic::Feed, Topic::Cancel
+ #endif
+ };
+@@ -315,6 +317,10 @@ void receive_notice(Link &link, Acks &acks, const Notice &n, int64_t now)
+
+ void inbound(CloudState &state, Acks &acks, Remote &remote, const Snapshot &snapshot, int64_t now)
+ {
++#if CONFIG_PETFEEDER_SENSE_IOT
++    (void)remote;
++    (void)snapshot;
++#endif
+     if (!session.frame_ready.load()) return;
+     const auto &frame = session.assembly.frame();
+     if (state.subscribed && !session.revoked.load() && !frame.retained) {
+@@ -326,6 +332,13 @@ void inbound(CloudState &state, Acks &acks, Remote &remote, const Snapshot &snap
+                 acks.reply(frame.topic == Topic::PropertyReply ? Report::Property : Report::Event,
+                            id, code, now);
+             } else ++state.inbound_dropped;
++#if CONFIG_PETFEEDER_SENSE_IOT
++        } else if (frame.topic == Topic::Schedule) {
++            static Payload ack;
++            if (!snapshot.time.utc_valid ||
++                !schedule_notice(ack, bytes, snapshot.time.utc_seconds) ||
++                session.send(Topic::ScheduleReply, ack) <= 0) ++state.inbound_dropped;
++#else
+         } else if (frame.topic == Topic::Feed || frame.topic == Topic::Cancel) {
+             const auto service = decode_service(frame.topic, bytes);
+             const auto result = remote.handle(service, false, state.remote_enabled, true,
+@@ -338,6 +351,7 @@ void inbound(CloudState &state, Acks &acks, Remote &remote, const Snapshot &snap
+             }
+             state.last_command_result = result;
+             state.last_command_id = service.command.id;
++#endif
+         }
+     } else ++state.inbound_dropped;
+     session.frame_ready.store(false);
+diff --git a/firmware/petfeeder/components/onenet/controller.hpp b/firmware/petfeeder/components/onenet/controller.hpp
+index c926841..d81b6f5 100644
+--- a/firmware/petfeeder/components/onenet/controller.hpp
++++ b/firmware/petfeeder/components/onenet/controller.hpp
+@@ -7,7 +7,7 @@
+ #endif
+ namespace petfeeder::onenet {
+ #if CONFIG_PETFEEDER_SENSE_IOT
+-inline constexpr unsigned subscription_count = 2;
++inline constexpr unsigned subscription_count = 3;
+ void trace_property(uint64_t id, const char *stage, int code);
+ #else
+ inline constexpr unsigned subscription_count = 4;
+diff --git a/firmware/petfeeder/components/onenet/protocol.cpp b/firmware/petfeeder/components/onenet/protocol.cpp
+index 7360db9..7e0ac70 100644
+--- a/firmware/petfeeder/components/onenet/protocol.cpp
++++ b/firmware/petfeeder/components/onenet/protocol.cpp
+@@ -3,6 +3,7 @@
+ #include "cJSON.h"
+
+ #include <algorithm>
++#include <atomic>
+ #include <cmath>
+ #include <cstdarg>
+ #include <cstdio>
+@@ -15,7 +16,8 @@ namespace {
+ constexpr const char *suffixes[] = {
+     "property/post", "property/post/reply", "event/post", "event/post/reply",
+     "service/feed_once/invoke", "service/feed_once/invoke_reply",
+-    "service/cancel_feed/invoke", "service/cancel_feed/invoke_reply"
++    "service/cancel_feed/invoke", "service/cancel_feed/invoke_reply",
++    "service/schedule_notice/invoke", "service/schedule_notice/invoke_reply"
+ };
+ static_assert(std::size(suffixes) == static_cast<unsigned>(Topic::Count));
+
+@@ -407,6 +409,55 @@ bool event_fault(Payload &b, uint64_t id, int reason)
+     return header(b, id) && b.add("\"device_fault\":{\"value\":{\"reason\":%d}}}}", reason);
+ }
+
++// One writer (OneNET task). Display code reads only this atomic UTC value.
++// The notice endpoint has no dependency on CommandPort or feeding::Controller.
++static std::atomic<uint32_t> schedule_next{0};
++static uint32_t schedule_revision = 0;
++
++uint32_t next_schedule_utc()
++{
++    return schedule_next.load();
++}
++
++bool schedule_notice(Payload &out, std::string_view bytes, int64_t now)
++{
++    out.size = 0;
++    auto root = parse(bytes);
++    if (!root || now < 1704067200 || now > 4102444799LL) return false;
++    const auto *p = field(root.get(), "params");
++    const char *id = string(root.get(), "id");
++    if (!wire_id(id) || !cJSON_IsObject(p) || cJSON_GetArraySize(p) != 7) return false;
++    const char *nonce = string(p, "notice_id");
++    if (std::strlen(nonce) != 32 || std::strspn(nonce, "0123456789abcdef") != 32) return false;
++    const std::string_view kind = string(p, "kind");
++    int64_t rev, next, due, grams, expiry;
++    if (!integer(p,"rev",0,2147483647,rev) || !integer(p,"next_utc",0,4102444799LL,next) ||
++        !integer(p,"due_utc",0,4102444799LL,due) || !integer(p,"target_g",0,20,grams) ||
++        !integer(p,"expires_utc",1704067200,4102444799LL,expiry) ||
++        expiry <= now || expiry > now+35) return false;
++    const char *result;
++    if (kind == "PROBE") {
++        if (rev || due || grams || next) return false;
++        result = "PROBE_LOCKED";
++    } else {
++        if (rev < 1 || rev < schedule_revision ||
++            (rev == schedule_revision && next != next_schedule_utc()) ||
++            (next && (next <= now || next > now+86405))) return false;
++        if (kind == "SYNC" && !due && !grams) {
++            result = "SYNCED";
++        } else if (kind == "DUE" && due <= now+2 && expiry == due+30 && grams >= 5) {
++            result = "ACTUATOR_LOCKED";
++        } else {
++            return false;
++        }
++        schedule_revision = static_cast<uint32_t>(rev);
++        schedule_next.store(static_cast<uint32_t>(next));
++    }
++    return out.add("{\"id\":\"%s\",\"code\":200,\"msg\":\"ok\",\"data\":{\"ack_id\":\"%s\","
++                   "\"ack_rev\":%u,\"ack_next\":%u,\"result\":\"%s\"}}",
++                   id, nonce, static_cast<unsigned>(rev), static_cast<unsigned>(next), result);
++}
++
+ bool service_reply(Payload &b, const Service &s, CommandState status)
+ {
+     if (!wire_id(s.message_id.data())) return false;
+diff --git a/firmware/petfeeder/components/onenet/protocol.hpp b/firmware/petfeeder/components/onenet/protocol.hpp
+index f6a0c62..bde1324 100644
+--- a/firmware/petfeeder/components/onenet/protocol.hpp
++++ b/firmware/petfeeder/components/onenet/protocol.hpp
+@@ -14,7 +14,7 @@ inline constexpr uint64_t remote_namespace = uint64_t{1} << 62;
+ constexpr uint64_t local_id(uint64_t remote_id) { return remote_namespace | remote_id; }
+
+ enum class Topic : uint8_t {
+-    Property, PropertyReply, Event, EventReply, Feed, FeedReply, Cancel, CancelReply, Count, Invalid
++    Property, PropertyReply, Event, EventReply, Feed, FeedReply, Cancel, CancelReply, Schedule, ScheduleReply, Count, Invalid
+ };
+
+ struct Topics {
+@@ -104,5 +104,7 @@ SampleTimes sample_times(const Snapshot &s, int64_t utc_ms, int64_t monotonic_ms
+ bool properties(Payload &payload, uint64_t id, const Snapshot &state, const SampleTimes *times = nullptr);
+ bool event_result(Payload &payload, uint64_t id, const ResultEvent &event);
+ bool event_fault(Payload &payload, uint64_t id, int reason);
++uint32_t next_schedule_utc();
++bool schedule_notice(Payload &out, std::string_view bytes, int64_t now);
+ bool service_reply(Payload &payload, const Service &service, CommandState status);
+ }

@@ -1,0 +1,142 @@
+{
+  "identifier": "schedule_notice",
+  "name": "计划通知",
+  "functionType": "u",
+  "callType": "sync",
+  "desc": "仅更新下一计划时间或返回锁定回执，禁止驱动执行器",
+  "input": [
+    {
+      "identifier": "kind",
+      "name": "通知类型",
+      "dataType": {
+        "type": "string",
+        "specs": {
+          "length": "8"
+        }
+      }
+    },
+    {
+      "identifier": "notice_id",
+      "name": "通知标识",
+      "dataType": {
+        "type": "string",
+        "specs": {
+          "length": "32"
+        }
+      }
+    },
+    {
+      "identifier": "rev",
+      "name": "计划版本",
+      "dataType": {
+        "type": "int32",
+        "specs": {
+          "min": "0",
+          "max": "2147483647",
+          "step": "1",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "identifier": "next_utc",
+      "name": "下一次UTC秒",
+      "dataType": {
+        "type": "int64",
+        "specs": {
+          "min": "0",
+          "max": "4102444799",
+          "step": "1",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "identifier": "due_utc",
+      "name": "本次UTC秒",
+      "dataType": {
+        "type": "int64",
+        "specs": {
+          "min": "0",
+          "max": "4102444799",
+          "step": "1",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "identifier": "target_g",
+      "name": "通知目标克数",
+      "dataType": {
+        "type": "int32",
+        "specs": {
+          "min": "0",
+          "max": "20",
+          "step": "1",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "identifier": "expires_utc",
+      "name": "有效截止UTC秒",
+      "dataType": {
+        "type": "int64",
+        "specs": {
+          "min": "0",
+          "max": "4102444799",
+          "step": "1",
+          "unit": ""
+        }
+      }
+    }
+  ],
+  "output": [
+    {
+      "identifier": "ack_id",
+      "name": "响应通知标识",
+      "dataType": {
+        "type": "string",
+        "specs": {
+          "length": "32"
+        }
+      }
+    },
+    {
+      "identifier": "ack_rev",
+      "name": "响应版本",
+      "dataType": {
+        "type": "int32",
+        "specs": {
+          "min": "0",
+          "max": "2147483647",
+          "step": "1",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "identifier": "ack_next",
+      "name": "响应计划UTC秒",
+      "dataType": {
+        "type": "int64",
+        "specs": {
+          "min": "0",
+          "max": "4102444799",
+          "step": "1",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "identifier": "result",
+      "name": "设备结果",
+      "dataType": {
+        "type": "string",
+        "specs": {
+          "length": "24"
+        }
+      }
+    }
+  ]
+}
