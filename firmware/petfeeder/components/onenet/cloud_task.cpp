@@ -7,6 +7,7 @@
 #include "onenet.hpp"
 
 #include "controller.hpp"
+#include "retry.hpp"
 #include "feeding.hpp"
 
 #include "esp_event.h"
@@ -153,15 +154,13 @@ struct Session {
                 n.tls_esp_error = err.esp_tls_last_esp_err;
                 n.tls_stack_error = err.esp_tls_stack_err;
                 n.socket_error = err.esp_transport_sock_errno;
-                if (err.error_type == MQTT_ERROR_TYPE_CONNECTION_REFUSED &&
-                    (err.connect_return_code == 4 || err.connect_return_code == 5)) {
-                    n.error = Error::Authentication;
-                } else if (n.tls_flags || (err.esp_tls_stack_err && !err.esp_transport_sock_errno)) {
-                    n.error = Error::Tls;
+                const int refusal = err.error_type == MQTT_ERROR_TYPE_CONNECTION_REFUSED
+                    ? static_cast<int>(err.connect_return_code) : 0;
+                n.error = classify_failure(refusal, n.tls_flags, n.tls_stack_error,
+                                           n.tls_esp_error);
 #if CONFIG_INT01B
-                    ++sense::tls_failures;
+                if (n.error == Error::Tls) ++sense::tls_failures;
 #endif
-                }
             }
             break;
         default: return;

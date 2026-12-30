@@ -61,9 +61,14 @@ Action Link::poll(int64_t now, bool ip, bool utc, bool token)
             client_ = false;
             return Action::Stop;
         }
-        if (now < deadline_ || fatal_ != Error::None) return Action::None;
+        if (now < retry_at_ || fatal_ != Error::None) return Action::None;
     }
     if (client_) return Action::None;
+    // WaitingNetwork/WaitingTime can replace RetryWait while the IP flaps.
+    if (now < retry_at_) {
+        phase(Phase::RetryWait, state_.error);
+        return Action::None;
+    }
     client_ = true;
     subscribed_ = 0;
     deadline_ = now + 12000;
@@ -92,11 +97,11 @@ void Link::suback(uint8_t index, bool granted, int64_t now)
 void Link::fail(Error error, int64_t now)
 {
     if (!client_ || state_.phase == Phase::Fault) return;
-    if (error == Error::Authentication || error == Error::Tls) {
+    if (error == Error::Authentication || error == Error::Tls || error == Error::Configuration) {
         fatal_ = error;
         phase(Phase::Fault, error);
     } else if (state_.phase != Phase::RetryWait) {
-        deadline_ = now + backoff_;
+        retry_at_ = now + backoff_;
         backoff_ = std::min<uint32_t>(30000, backoff_ * 2);
         phase(Phase::RetryWait, error);
     }

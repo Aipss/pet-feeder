@@ -28,6 +28,7 @@ private:
     CloudState state_;
     uint8_t subscribed_ = 0;
     int64_t deadline_ = 0;
+    int64_t retry_at_ = 0;
     uint32_t backoff_ = 1000;
     bool client_ = false;
     Error fatal_ = Error::None;
