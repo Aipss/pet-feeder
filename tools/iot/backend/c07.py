@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from datetime import datetime
 import threading
 import time
@@ -26,27 +27,65 @@ def inspect_model():
         response = conn.getresponse()
         if response.status != 200:
             raise SystemExit('Model HTTP ' + str(response.status))
-        obj = json.loads(response.read(1024 * 1024))
-        if obj.get('code') != 0:
-            raise SystemExit('Model API code ' + str(obj.get('code'))[:12])
-        data = obj['data']
-        if not isinstance(data.get('services'), list):
-            raise SystemExit('Unrecognized model format; check console')
-        print('Properties', len(data.get('properties', [])))
+        raw = response.read(1024 * 1024 + 1)
+        if len(raw) > 1024 * 1024:
+            raise SystemExit('Model too large')
+        obj = json.loads(raw)
+        if not isinstance(obj,dict) or type(obj.get('code')) is not int:
+            raise SystemExit('MODEL_QUERY_PASS=NOT_VERIFIED invalid envelope')
+        if obj['code'] != 0:
+            raise SystemExit('Model API code ' + str(obj['code'])[:12])
+        data = obj.get('data')
+        if not isinstance(data,dict) or not isinstance(data.get('services'),list):
+            print('Data type',type(data).__name__)
+            raise SystemExit('MODEL_QUERY_PASS=NOT_VERIFIED unknown structure')
+        print('MODEL_QUERY_PASS=PASS')
+        props = data.get('properties')
+        print('Properties',len(props) if isinstance(props,list) else 'UNKNOWN')
         for entry in data['services']:
-            print('Service', str(entry.get('identifier',''))[:60], str(entry.get('callType',''))[:10])
+            if not isinstance(entry,dict) or not re.fullmatch('[a-zA-Z0-9_-]{1,64}',str(entry.get('identifier') or '')):
+                raise SystemExit('Invalid service metadata')
+            mode = entry.get('callType')
+            print('Service',entry['identifier'],mode if mode in ('sync','async','s','a') else 'UNKNOWN')
         found = [x for x in data['services'] if x.get('identifier') == SERVICE]
         if len(found) != 1:
-            raise SystemExit('schedule_notice not uniquely defined')
+            raise SystemExit('SCHEDULE_NOTICE_DEFINED=' + ('AMBIGUOUS' if found else 'NO'))
+        print('SCHEDULE_NOTICE_DEFINED=YES')
         template = json.loads(Path(__file__).with_name('schedule_notice.json').read_text(encoding='utf8'))
-        def fields(model, side):
-            return sorted((x['identifier'],x['dataType']['type']) for x in model[side])
+        # Official article 1409 uses s/a and spells the service key fuctionType.
+        # The exported model uses sync/async and functionType.
+        service = found[0]
+        mismatches = []
+        if service.get('callType') not in ('s', 'sync'):
+            mismatches.append('callType')
+        kinds = [service[k] for k in ('functionType','fuctionType') if k in service]
+        if not kinds or any(k != template['functionType'] for k in kinds):
+            mismatches.append('functionType')
+        if service.get('functionMode','service') != 'service':
+            mismatches.append('functionMode')
         for side in ('input','output'):
-            if fields(found[0],side) != fields(template,side):
-                raise SystemExit('Model field mismatch: '+side)
-        if found[0].get('callType') != 'sync':
-            raise SystemExit('Expected sync service')
-        print('MODEL_FIELDS_OK (check ranges and permissions separately)')
+            rows = found[0].get(side)
+            if not isinstance(rows,list) or len(rows)!=len(template[side]):
+                mismatches.append(side+'.count')
+                continue
+            for expected in template[side]:
+                name=expected['identifier']
+                matches=[r for r in rows if isinstance(r,dict) and r.get('identifier')==name]
+                field=side+'.'+name
+                if len(matches)!=1:
+                    mismatches.append(field)
+                    continue
+                actual=matches[0].get('dataType') or {}
+                want=expected['dataType']
+                if actual.get('type')!=want['type']:
+                    mismatches.append(field+'.type')
+                specs=actual.get('specs') or {}
+                for k,v in want['specs'].items():
+                    if str(specs.get(k,''))!=str(v):
+                        mismatches.append(field+'.'+k)
+        if mismatches:
+            raise SystemExit('MODEL_CONTRACT_MATCH=FAIL '+', '.join(mismatches))
+        print('MODEL_CONTRACT_MATCH=PASS')
     except Exception as e:
         raise SystemExit('Model check failed: '+type(e).__name__) from None
     finally:
@@ -98,6 +137,9 @@ class RemotePlans(Store):
             raise ValueError('Persistent C07 database required')
         super().__init__(path, clock=clock, window=30)
         self.call = call
+        # A later SYNC must not overtake a DUE already carrying a snapshot.
+        # Take this lock before the DB lock. Plan edits never wait for HTTP.
+        self.delivery = threading.Lock()
         self.changed = threading.Event()
         self.dispatch = threading.Event()
         with self.db:
@@ -177,6 +219,10 @@ class RemotePlans(Store):
         self.db.execute('UPDATE audit SET data=? WHERE id=?',(json.dumps(item),item['request_id']))
 
     def sync(self):
+        with self.delivery:
+            return self._sync()
+
+    def _sync(self):
         with self.lock:
             self._refresh()
             snap = self.snapshot()
@@ -190,6 +236,10 @@ class RemotePlans(Store):
         return result
 
     def send_one(self):
+        with self.delivery:
+            return self._send_one()
+
+    def _send_one(self):
         with self.lock, self.db:
             row = self.db.execute("""SELECT data FROM audit WHERE data LIKE '%"PENDING"%'
                                    ORDER BY rowid LIMIT 1""").fetchone()
@@ -207,6 +257,8 @@ class RemotePlans(Store):
             if not at <= t < deadline:
                 self._save(item,'EXPIRED','已过期，未补发')
                 return True
+            # tick may straddle the minute boundary or a network wait.
+            self._refresh()
             snap = self.snapshot()
             params = dict(kind='DUE', notice_id=item['notice_id'], rev=snap['rev'],
                           next_utc=snap['next_utc'], due_utc=int(at.timestamp()),
@@ -269,7 +321,11 @@ def main():
     args = p.parse_args()
     if args.prompt:
         cloud.prompt()
-    query,_ = cloud.config()
+    try:
+        query,auth = cloud.config()
+    except cloud.CloudError as exc:
+        raise SystemExit("Product authorization: "+str(exc)) from None
+    print("HTTP authorization remaining seconds",int(parse_qs(auth)["et"][0])-int(time.time()))
     if args.model:
         return inspect_model()
     if args.probe:
